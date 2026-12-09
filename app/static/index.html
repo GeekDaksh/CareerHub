@@ -513,7 +513,31 @@ function boardOf(prefix, cols, emptyMsg) {
         <button class="mini" data-act="move" data-key="${esc(k)}" data-s="${prefix === "role:" ? "rejected" : "lost"}">Close</button></div></article>`).join("") || `<p class="empty">${emptyMsg}</p>`}</section>`;
   }).join("")}</div>`;
 }
+const LABELS = {full_name: "Full name", email: "Email", phone: "Phone", city: "Current city", linkedin: "LinkedIn URL", portfolio: "Portfolio / website",
+  github: "GitHub URL (forms only)", degree: "Degree & branch", college: "College", grad_date: "Graduation (month year)", cgpa: "CGPA",
+  earliest_start: "Earliest start date", notice_period: "Notice period", internship_duration: "Internship length you want",
+  expected_stipend: "Expected stipend (internships)", expected_ctc: "Expected CTC (jobs)", relocate: "Willing to relocate?",
+  work_mode: "Work mode preference", work_authorization: "Work authorization", how_heard: "How did you hear about us", notes: "Anything else Claude should know"};
+function applyQueue() {
+  const q = Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && v.status === "queued" && v.meta);
+  const A = D.answers || {}, missing = (D.answer_fields || []).filter((k) => !A[k] && !["github", "portfolio", "how_heard", "notes", "expected_ctc"].includes(k));
+  return `<section class="filters" id="apply-queue"><h3>Apply queue — for Claude (${q.length})</h3>
+    <p class="small dim">Tap <b>Apply with Claude</b> on any job. Then ask Claude: <i>“apply to my Career Hub queue”</i>. Claude opens each job in your Chrome, fills the form from your answers below and the resume named here, and stops before the last step — <b>you review and press Submit</b>. It never types passwords, never submits, and leaves personal questions (gender, disability, etc.) to you.</p>
+    ${q.length ? `<div class="tbl"><table class="mtable"><thead><tr><th>#</th><th>Job</th><th>Company</th><th>Resume to upload</th><th>Link</th><th></th></tr></thead><tbody>
+      ${q.map(([k, v], i) => `<tr><td>${i + 1}</td><td>${esc(v.meta.title)}</td><td>${esc(v.meta.company || "")}</td><td>${esc(v.meta.resume || "best match")}</td>
+        <td><a href="${safeUrl(v.meta.url)}" target="_blank" rel="noopener noreferrer">${esc(String(v.meta.url || "").slice(0, 60))}</a></td>
+        <td><button class="mini" data-act="move" data-key="${esc(k)}" data-s="applied">Done — applied</button> <button class="mini" data-act="move" data-key="${esc(k)}" data-s="saved">Remove</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">Queue is empty.</p>'}
+    <details ${missing.length ? "open" : ""}><summary><b>Your application answers</b>${missing.length ? ` — ${missing.length} still empty` : " — complete"}</summary>
+      <div class="formrow">${(D.answer_fields || []).map((k) => `<label class="field">${esc(LABELS[k] || k)}<input data-ans="${k}" maxlength="300" value="${esc(A[k] || "")}"></label>`).join("")}</div>
+      <button class="primary" data-act="saveanswers">Save answers</button> <span class="small faint">Private to your profile. Used only when you ask Claude to fill a form.</span></details>
+  </section>`;
+}
+ACT.saveanswers = async () => {
+  const b = {}; document.querySelectorAll("[data-ans]").forEach((i) => { b[i.dataset.ans] = i.value.trim(); });
+  try { await post("/api/answers", b); toast("Saved"); await load(true); } catch (e) { toast("Couldn't save", true); }
+};
 const careerApps = () => `<div class="page-head"><h2>Applications</h2><p>Every job you saved or applied to. Move cards along as things happen. Follow up once, 5–7 days after applying.</p></div>
+  ${applyQueue()}
   ${boardOf("role:", [["saved", "Saved"], ["applied", "Applied"], ["interview", "Interview"], ["offer", "Offer"]], "Nothing here yet")}
   <p class="faint small">Closed: ${countStatus("role:", ["rejected"])}. Rejections are normal. Keep the weekly count up.</p>`;
 
@@ -796,7 +820,7 @@ function jobRow(j) {
 }
 function careerBig() {
   const C = D.careers || {rows: []};
-  const fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "stretch", "check"].map((k) => FITS[k]));
+  const fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "check"].map((k) => FITS[k]));     // entry-level only by default
   const q = (S.f.bq || "").toLowerCase();
   const all = bigRows();
   const notElig = all.filter((j) => j.elig && !j.elig.ok).length, disliked = all.filter((j) => ["dislike", "hidden"].includes(j.r)).length;
@@ -924,6 +948,7 @@ ACT.job = async (d) => {
     <div class="dim small">${esc(j.company)} · ${esc(j.company_tier)} · ${esc(j.location || "")}</div>
     <h2>${esc(j.title)}</h2>
     <div class="row" style="margin:12px 0"><a class="primary" href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">Apply on the official site ↗</a>
+      <button class="mini ${s === "queued" ? "on" : ""}" data-act="role2" data-id="${esc(j.id)}" data-s="queued" data-meta='${esc(JSON.stringify({...JSON.parse(meta), resume: A.best || ""}))}' title="Add to your apply queue — Claude fills the form, you review and submit">Apply with Claude</button>
       <button class="mini ${s === "saved" ? "on" : ""}" data-act="role2" data-id="${esc(j.id)}" data-s="saved" data-meta='${esc(meta)}'>Save</button>
       <button class="mini ${s === "applied" ? "on" : ""}" data-act="role2" data-id="${esc(j.id)}" data-s="applied" data-meta='${esc(meta)}'>Applied</button>
       <button class="mini" data-act="role2" data-id="${esc(j.id)}" data-s="hidden" data-meta='${esc(meta)}'>Hide</button></div>
@@ -948,6 +973,7 @@ ACT.job = async (d) => {
 };
 ACT.role2 = (d) => {
   track("role:" + d.id, d.s, JSON.parse(d.meta));
+  if (d.s === "queued") toast("Added to your apply queue (Applications tab). Ask Claude: “apply to my Career Hub queue”.");
   post("/api/react", {id: d.id, r: d.s, reason: null}).catch(() => {});      // saving / applying / hiding also teaches it
   $("#dlg").close();
 };

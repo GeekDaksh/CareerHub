@@ -151,6 +151,19 @@ ad = a.get("/api/data?fresh=1").json()
 chk(ad["links"] and ad["links"][0]["role"] == "Civil engineering script" and "Civil+engineering" in json.dumps(ad["links"][0]["links"]),
     "her own field drives her job-site links (cleaned of odd characters)")
 
+# ---------------------------------------------------------------- apply queue + answers
+chk(a.post("/api/track", json={"key": "role:off:x:1", "status": "queued", "meta": {"title": "ML Engineer", "company": "Amazon",
+       "url": "https://www.amazon.jobs/1", "resume": "Aruja CV"}}, headers=H).status_code == 200, "a job can be queued for Claude")
+it = a.get("/api/data?fresh=1").json()["tracker"]["items"]["role:off:x:1"]
+chk(it["status"] == "queued" and it["meta"]["resume"] == "Aruja CV", "the queue keeps which resume to upload")
+chk(a.post("/api/answers", json={"phone": "+91 98", "notice_period": "Immediate<script>", "unknown": "x"}, headers=H).status_code == 200,
+    "application answers saved")
+ad = a.get("/api/data?fresh=1").json()
+chk(ad["answers"].get("phone") == "+91 98" and "unknown" not in ad["answers"] and "<" not in ad["answers"]["notice_period"],
+    "answers: only known fields, odd characters removed")
+chk(d.get("/api/data?fresh=1").json()["answers"] == {}, "Aruja's answers are hers only")
+chk(a.post("/api/answers", json=["x"], headers=H).status_code == 400, "malformed answers refused")
+
 # ---------------------------------------------------------------- sessions
 pw_before = os.environ["APP_PASSWORD_ARUJA"]
 os.environ["APP_PASSWORD_ARUJA"] = "a-brand-new-password"

@@ -264,3 +264,10 @@ ROLE_ALERT_EMAILS_PER_RUN = 25 # job-alert emails read per run (LinkedIn, Naukri
 ROLE_MAX_AGE_DAYS = 21
 DIGEST_TOP_GIGS = 7
 DIGEST_HOUR_IST = 8            # the run closest after this hour sends the daily email
+
+
+# ---- job freshness + great-match alerts (careers/alerts.py)
+MAX_JOB_AGE_DAYS = 60          # show only roles posted (or first seen) in the last 60 days
+ALERT_MIN_MATCH = 60           # email a new role at once when one of your resumes matches it this well (%) …
+ALERT_LEVELS = ["fits", "check"]   # … and it's fresher-level (or the post doesn't say), you're eligible, and it's recent
+ALERT_MAX_PER_EMAIL = 12

@@ -242,6 +242,12 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
         save(path, {"updated": now, "jobs": kept, "health": health, "links": links, "custom": custom_cache, "companies": roster})
     else:
         save(path, {**old, "health": health, "custom": custom_cache, "companies": roster})
+    if ok and os.environ.get("CAREERS_ALERTS", "1") == "1":
+        try:
+            from careers import alerts
+            alerts.run(kept, now)
+        except Exception as e:                    # an email problem never breaks the collection
+            print("alerts: failed", str(e)[:150])
     vis = sum(1 for j in kept if j["visible"])
     ml = sum(1 for j in kept if j["visible"] and j.get("is_ml"))
     fresh = sum(1 for j in kept if j["visible"] and j.get("fresher_fit") in ("fits", "stretch"))

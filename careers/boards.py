@@ -25,8 +25,9 @@ from careers import custom as CU
 
 BOARDS = [("lever", "jobs.lever.co"), ("ashby", "jobs.ashbyhq.com"), ("greenhouse", "boards.greenhouse.io"),
           ("greenhouse", "job-boards.greenhouse.io")]
-WHERE = ["remote", "India"]
-SEARCHES_PER_RUN = int(os.environ.get("BOARD_SEARCHES_PER_RUN", "16"))
+WHERE = ["India", "remote"]
+LEVEL_WORDS = ["intern", "new grad", "junior", "entry level", "fresher"]   # entry-level only (Daksh, Dec 2026)
+SEARCHES_PER_RUN = int(os.environ.get("BOARD_SEARCHES_PER_RUN", "24"))
 BOARDS_PER_RUN = int(os.environ.get("BOARDS_PER_RUN", "25"))
 SEARCH_SECONDS = float(os.environ.get("BOARD_SEARCH_SECONDS", "150"))
 FORGET_AFTER_D = 30           # a board no search has found for this long is dropped
@@ -36,13 +37,14 @@ def queries(titles_by_owner):
     """[(owner, query)] — every owner's titles × the 3 job-board sites × remote / India, in a fair rotation."""
     out = []
     width = max((len(t) for t in titles_by_owner.values()), default=0)
-    for i in range(width):                       # interleave owners, so one profile's list can't crowd out another
-        for owner, titles in titles_by_owner.items():
-            if i < len(titles):
-                t = re.sub(r'["\\]', "", titles[i])[:60]
-                for _, site in BOARDS:
-                    for w in WHERE:
-                        out.append((owner, f'site:{site} "{t}" {w}'))
+    for lw in LEVEL_WORDS:                       # every title gets an 'intern' search before any gets 'junior' …
+        for i in range(width):                   # interleave owners, so one profile's list can't crowd out another
+            for owner, titles in titles_by_owner.items():
+                if i < len(titles):
+                    t = re.sub(r'["\\]', "", titles[i])[:60]
+                    for _, site in BOARDS:
+                        for w in WHERE:
+                            out.append((owner, f'site:{site} "{t}" {lw} {w}'))
     return out
 
 

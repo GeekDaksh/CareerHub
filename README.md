@@ -44,6 +44,17 @@ Free tiers only: GitHub Actions (free for public repos; a private copy uses abou
 
 From then on it runs, refreshes and redeploys by itself.
 
+## Entry-level focus, instant alerts, Apply with Claude (Dec 2026)
+
+- **Last 60 days only.** Big companies and Startups & more show only roles posted (or first seen) in the last 60 days (`MAX_JOB_AGE_DAYS`).
+- **Entry-level by default.** Big companies shows "Fits a fresher" and "Level not stated". "Stretch (1–3 yrs)" is off unless you tick it. Job-board searches always add intern / new grad / junior / entry level / fresher.
+- **Instant email** (`careers/alerts.py`). After every run, each NEW role that is all of the following is emailed to you once:
+  - entry-level
+  - eligible for you
+  - recent
+  - a 60%+ match with one of your resumes
+- **Apply with Claude.** This button on a job adds it to the apply queue (Applications tab). Fill in "Your application answers" once. Then ask Claude "apply to my Career Hub queue". Claude, through the Chrome extension, fills each form from those answers and the named resume. It stops before submitting, and **you review and press Submit**. It never types passwords and leaves personal questions (gender, disability, etc.) to you.
+
 ## Profiles: Daksh, Aruja, Lubhana
 
 One app, three separate profiles. Each person signs in with **their own password** and gets their own:

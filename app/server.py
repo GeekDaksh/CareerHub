@@ -373,6 +373,12 @@ def user_profile(u):
     return {**PROFILE_DEFAULT, **jread(P(u, "profile/profile.json"), {})}
 
 
+def recent(j, now=None):
+    """Only roles posted — or, when a site gives no date, first seen — in the last C.MAX_JOB_AGE_DAYS days."""
+    t = j.get("posted") or j.get("first_seen") or j.get("first_seen_at")
+    return not t or (now or time.time()) - float(t) <= C.MAX_JOB_AGE_DAYS * 86400
+
+
 def visible_to(j, u):
     """Jobs from a company someone added themselves are shown only to the people who added it."""
     owners = j.get("owners")
@@ -384,7 +390,7 @@ def careers_view(resumes, u=OWNER):
     alljobs = [j for j in doc.get("jobs", []) if j.get("visible") and j.get("family") != "Non-technical"]
     CAREERS["jobs"] = {j["id"]: j for j in alljobs}
     CAREERS["doc"] = doc
-    jobs = [j for j in alljobs if visible_to(j, u)]
+    jobs = [j for j in alljobs if visible_to(j, u) and recent(j)]
     prof = user_profile(u)
     have = [(r["name"], MATCH.skills_in(r.get("text", ""), implied=True)) for r in resumes]
     m = model_for(jobs, u)
@@ -467,7 +473,8 @@ def build_user(u):
         "catalog": {"sectors": [], "cities": C.CITY_OPTIONS, "remote": C.REMOTE_OPTIONS, "roles": list(C.ROLE_CATALOG),
                     "gig_types": {}, "experience": C.EXPERIENCE},
         "goal": [0, 0], "hours": 0, "gigs": [], "gigs_updated": None,
-        "roles": roles_doc.get("roles", []), "roles_updated": roles_doc.get("updated"),
+        "roles": [r for r in roles_doc.get("roles", []) if recent(r)], "roles_updated": roles_doc.get("updated"),
+        "max_age_days": C.MAX_JOB_AGE_DAYS,
         "senior_hidden": roles_doc.get("senior_hidden", 0), "blocked": [], "companies": [], "platforms": [],
         "playbook": [{"platform": k, "apply": v["apply"], "alerts": v["alerts"]} for k, v in AP.PLAYBOOK.items()],
         "links": [{"role": name, "location": loc, "links": AP.search_links(q, loc)} for name, q in queries for loc in locs],
@@ -475,6 +482,7 @@ def build_user(u):
         "health": {"gigs": {}, "roles": jread("roles/health.json", {}), "runs": [], "jobs": {}, "files": {}},
         "tracker": jread(P(u, "tracker/tracker.json"), {"items": {}, "earnings": []}),
         "lessons": {}, "careers": careers_view(resumes, u), "resumes": resumes_view(resumes), "github": "",
+        "answers": answers(u), "answer_fields": ANSWER_FIELDS,
     }
 
 
@@ -527,7 +535,8 @@ def build():
                     "experience": C.EXPERIENCE},
         "goal": list(C.MONTHLY_GOAL_INR), "hours": C.HOURS_PER_WEEK,
         "gigs": gigs, "gigs_updated": jread("gigs/gigs.json", {}).get("updated"),
-        "roles": roles_doc.get("roles", []), "roles_updated": roles_doc.get("updated"),
+        "roles": [r for r in roles_doc.get("roles", []) if recent(r)], "roles_updated": roles_doc.get("updated"),
+        "max_age_days": C.MAX_JOB_AGE_DAYS,
         "senior_hidden": roles_doc.get("senior_hidden", 0),
         "blocked": (roles_doc.get("blocked") or [])[:60] + gig_blocked,
         "companies": companies, "platforms": C.AI_PLATFORMS, "playbook": pb, "links": links,
@@ -538,6 +547,7 @@ def build():
         "tracker": jread("tracker/tracker.json", {"items": {}, "earnings": []}),
         "lessons": lessons_view(),
         "careers": careers_view(resumes, OWNER),
+        "answers": answers(OWNER), "answer_fields": ANSWER_FIELDS,
         "resumes": resumes_view(resumes),
         "github": GITHUB_REPO,
     }
@@ -592,7 +602,7 @@ def data(request: Request, fresh: int = 0):
     return JSONResponse(payload(bool(fresh), u=uid(request)))
 
 
-ALLOWED = {"role": {"saved", "applied", "interview", "offer", "rejected", "hidden", ""},
+ALLOWED = {"role": {"queued", "saved", "applied", "interview", "offer", "rejected", "hidden", ""},
            "gig": {"saved", "bid", "won", "done", "paid", "lost", "hidden", ""},
            "company": {"to contact", "contacted", "replied", "interview", "no reply", ""},
            "platform": {"not applied", "applied", "onboarding", "active", "rejected", ""}}
@@ -623,7 +633,7 @@ async def track(req: Request):
     item = t["items"].get(key, {})
     item.update({"status": status, "updated": datetime.now(IST).isoformat(timespec="minutes")})
     if isinstance(b.get("meta"), dict):
-        item["meta"] = {k: str(v)[:300] for k, v in b["meta"].items() if k in ("title", "company", "url", "platform", "location")}
+        item["meta"] = {k: str(v)[:300] for k, v in b["meta"].items() if k in ("title", "company", "url", "platform", "location", "resume")}
     if "note" in b:
         item["note"] = str(b["note"])[:1000]
     t["items"][key] = item
@@ -855,6 +865,29 @@ async def resume_delete(req: Request):
     if not any(r["name"] == name for r in lst):
         raise HTTPException(404, "no resume with that name")
     _save_resumes([r for r in lst if r["name"] != name], "resume deleted", u)
+    return {"ok": True}
+
+
+ANSWER_FIELDS = ["full_name", "email", "phone", "city", "linkedin", "portfolio", "github", "degree", "college", "grad_date",
+                 "cgpa", "earliest_start", "notice_period", "internship_duration", "expected_stipend", "expected_ctc",
+                 "relocate", "work_mode", "work_authorization", "how_heard", "notes"]
+
+
+def answers(u):
+    return {k: v for k, v in jread(P(u, "profile/answers.json"), {}).items() if k in ANSWER_FIELDS}
+
+
+@app.post("/api/answers")
+async def save_answers(req: Request):
+    """Your standard application answers (private to your profile). Claude reads them from this page when it fills
+    a job form for you — it never submits; you review and press Submit yourself."""
+    u = uid(req)
+    b = await req.json()
+    if not isinstance(b, dict):
+        raise HTTPException(400, "bad answers")
+    clean = {k: re.sub(r"[\x00-\x1f<>]", " ", str(b.get(k) or ""))[:300].strip() for k in ANSWER_FIELDS if b.get(k)}
+    write_bytes(P(u, "profile/answers.json"), json.dumps(clean, ensure_ascii=False).encode(), "answers")
+    invalidate(u)
     return {"ok": True}
 
 

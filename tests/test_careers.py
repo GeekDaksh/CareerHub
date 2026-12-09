@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "app"))
 os.environ["BOARD_SEARCHES_PER_RUN"] = "0"           # tests never search the web
+os.environ["CAREERS_ALERTS"] = "0"                   # …and never send email
 WORK = os.path.join(ROOT, "tests", ".work", "careers")
 shutil.rmtree(WORK, ignore_errors=True)
 os.makedirs(WORK, exist_ok=True)
@@ -298,8 +299,10 @@ for bad_url in ["https://jobs.lever.co.evil.com/acme/1", "https://evil.com/jobs.
                 "https://boards.greenhouse.io/embed/job_app?for=x", "https://www.linkedin.com/jobs/view/1"]:
     chk(BD.board_of(bad_url) is None, f"not a real job-board link → ignored: {bad_url[:42]}")
 qs = BD.queries({"daksh": ["Machine Learning Engineer", "Data Scientist"], "aruja": ["Civil Engineer"]})
-chk(qs[0][0] == "daksh" and any(o == "aruja" for o, _ in qs[:16]) and 'site:jobs.lever.co "Machine Learning Engineer" remote' in [q for _, q in qs],
-    "searches use each profile's own titles, interleaved fairly, in the site:… \"title\" remote form")
+chk(qs[0][0] == "daksh" and any(o == "aruja" for o, _ in qs[:24]) and 'site:jobs.lever.co "Machine Learning Engineer" intern India' in [q for _, q in qs],
+    "searches use each profile's own titles, interleaved fairly, with fresher words: site:… \"title\" intern India")
+chk(all(any(" " + w + " " in q for w in BD.LEVEL_WORDS) for _, q in qs), "every job-board search asks for entry-level (intern / new grad / junior / entry level / fresher)")
+chk(all(" intern " in q for _, q in qs[:24]), "'intern' searches come first, for every title")
 chk(all('"' not in q.split('"')[1] for _, q in BD.queries({"x": ['ML" OR site:evil.com "x']})), "a title can't break out of its quotes")
 
 
@@ -313,9 +316,9 @@ class FakeSearch:
 
 
 store = {}
-fs = FakeSearch({'site:jobs.lever.co "Civil Engineer" remote': [{"url": "https://jobs.lever.co/buildco/1"}, {"url": "https://evil.com/x"}],
-                 'site:jobs.lever.co "Machine Learning Engineer" remote': [{"url": "https://jobs.lever.co/mlco/9"}]})
-st = BD.discover({"daksh": ["Machine Learning Engineer"], "aruja": ["Civil Engineer"]}, store, fs, now, budget_s=60, per_run=16)
+fs = FakeSearch({'site:jobs.lever.co "Civil Engineer" intern India': [{"url": "https://jobs.lever.co/buildco/1"}, {"url": "https://evil.com/x"}],
+                 'site:jobs.lever.co "Machine Learning Engineer" intern India': [{"url": "https://jobs.lever.co/mlco/9"}]})
+st = BD.discover({"daksh": ["Machine Learning Engineer"], "aruja": ["Civil Engineer"]}, store, fs, now, budget_s=60, per_run=40)
 chk(set(store["boards"]) == {"lever:buildco", "lever:mlco"} and store["boards"]["lever:buildco"]["owners"] == ["aruja"]
     and store["boards"]["lever:mlco"]["owners"] == ["daksh"], "boards remembered with WHO found them")
 cs = BD.companies(store, {"lever:mlco"}, now)
@@ -359,6 +362,33 @@ chk(bj and bj[0]["owners"] == ["aruja"] and bj[0]["reach"] == "remote-unclear" a
 chk(json.load(open(os.path.join(WORK_B, "careers", "boards.json")))["boards"]["lever:buildco"].get("read_at") == now,
     "the board's read time is remembered (so boards are read in rotation)")
 os.environ["DATA_DIR"] = WORK
+
+# ---------------------------------------------------------------- great-match email alerts
+import config as CFG  # noqa: E402
+from careers import alerts as AL  # noqa: E402
+base = {"visible": True, "family": "ML Engineer / Applied Scientist", "fresher_fit": "fits", "first_seen": now, "posted": now - 86400,
+        "title": "ML Intern", "company": "Amazon", "url": "https://www.amazon.jobs/1", "location": "Bengaluru", "desc": "Python",
+        "legit": {"pct": 99}, "skills": [{"skill": "Python", "weight": 2}, {"skill": "PyTorch", "weight": 2}, {"skill": "SQL", "weight": 1}]}
+cv = [{"name": "ML", "text": "Python PyTorch SQL projects"}]
+J = lambda i, **k: {**base, "id": f"a{i}", **k}
+got = AL.picks([J(1), J(2, fresher_fit="too senior"), J(3, first_seen=now - 999), J(4, posted=now - 70 * 86400),
+                J(5, title="Research Scientist, PhD"), J(6, skills=[{"skill": "Java", "weight": 2}] * 3),
+                J(7, owners=["aruja"]), J(8, family="Non-technical"), J(9, fresher_fit="stretch")], cv, now, {"a10"})
+chk([j["id"] for j in got] == ["a1"], f"only a NEW, fresher, eligible, recent, strong-match role is emailed ({[j['id'] for j in got]})")
+chk(not AL.picks([J(10)], cv, now, {"a10"}), "a role already emailed is never emailed again")
+sent = []
+os.environ["DATA_DIR"] = WORK
+AL.DATA_DIR = WORK
+os.makedirs(os.path.join(WORK, "resumes"), exist_ok=True)
+json.dump({"resumes": cv}, open(os.path.join(WORK, "resumes", "resumes.json"), "w"))
+n = AL.run([J(1)], now, send=lambda body, subj: sent.append((subj, body)) or True)
+chk(n == 1 and "ML Intern" in sent[0][0] and "60%" in sent[0][1] or "match" in sent[0][1], "alert email sent with the role and its match")
+chk(AL.run([J(1)], now, send=lambda b, s: sent.append(1) or True) == 0 and len(sent) == 1, "…and remembered, so it isn't sent twice")
+chk("<script>" not in AL.render([{**J(1), "title": "<script>x</script>", "_match": 80, "_resume": "ML"}], ""), "email text is escaped")
+import app.server as _S0  # noqa: E402,F401  (import check only)
+from app import server as SRV  # noqa: E402
+chk(SRV.recent({"posted": now - 59 * 86400}, now) and not SRV.recent({"posted": now - 61 * 86400}, now)
+    and not SRV.recent({"first_seen": now - 90 * 86400}, now), f"only roles from the last {CFG.MAX_JOB_AGE_DAYS} days are shown")
 
 # ---------------------------------------------------------------- eligibility
 from careers import eligible as EL  # noqa: E402
