@@ -171,5 +171,37 @@ Daksh has four buttons: **Report scam**, **Not a scam**, **It's senior** and **I
 - **Learning.** The simulated test and the break test are in the README. The break test is why the default order only switches to "For you" after 10 reactions.
 - **Process notes.** `tests/test_deploy.py` now compiles every file on the CI Python, after a 3.12-only f-string broke one probe run. Commits are authored as GeekDaksh only.
 
+## 9d. Three profiles (2026-11-18)
+- Daksh, Aruja and Lubhana each have their own password, resumes, matches, likes and learning, applications, companies and profile. Job lists are shared; everything personal is not.
+- A login cookie is signed with a fingerprint of that profile's password, so changing one password logs out only that profile.
+- Freelance, outreach, scam reports, radar settings and refresh are Daksh-only, enforced on the server, not just hidden in the page.
+- Tested in `tests/test_profiles.py` (46 checks): one profile's likes, resumes, companies, apply queue and answers never show up in another's.
+
+## 9e. Job-board search (2026-11-24)
+- Uses `site:jobs.lever.co`, `site:jobs.ashbyhq.com` and `site:boards.greenhouse.io` web searches with each profile's own job titles to find startups' job boards (`careers/boards.py`).
+- Only exact Lever / Ashby / Greenhouse board links are kept. Each found board is then read through its public job API, the same way as built-in companies.
+- Each board remembers which profile's search found it, so Aruja's civil-engineering boards don't show up for Daksh.
+- Location: India and "remote worldwide" are kept. Plain "Remote" is kept but tagged "check country". Remote tied to another country is dropped.
+- Boards are read in rotation, 25 per run, longest-unread first. A board no search has found for 30 days is forgotten.
+
+## 9f. Entry-level upgrade (2026-12-09)
+**Why Daksh wasn't getting good roles.** A counts-only check of the live data (`careers/diagnose.py`) showed:
+- Big companies: 1,863 tech jobs, but 74% were too senior. Only 137 were fresher-level, eligible and from the last 60 days (89 of them at Amazon).
+- Of those 137, 74 matched his resumes under 20%. Big firms post few fresher roles on their own sites.
+- The job-board searches used plain titles, so they mostly found senior roles.
+
+**Changes.**
+- Only roles from the last 60 days are shown (`MAX_JOB_AGE_DAYS`).
+- The level filter is entry-level by default ("fits a fresher" + "level not stated"). 1–3-year roles need a tick.
+- Job-board searches always add intern / new grad / junior / entry level / fresher, India first.
+- **Instant email** (`careers/alerts.py`): after each run, every *new* role that is entry-level, eligible, recent and a 60%+ match with one of the profile's resumes is emailed once. The email is HTML-escaped, and sent roles are remembered so none repeats.
+- **Apply with Claude:** a button adds a job to an apply queue. Answers for common form questions are stored privately per profile (cleaned, max 300 characters each). Claude fills the forms in Chrome, and the person reviews and presses Submit. Claude never submits, never types passwords and leaves personal questions to the person.
+
+**First run after the change.** 546 entry-level roles in the role radar (181 senior hidden, 21 blocked as risky). In big companies: 1,016 ML/AI and 430 fresher-fit. 24 board searches found 33 new boards (308 remembered). None of the 63 new roles met all alert rules, so no email was sent. That is the intended bar: alerts are for strong matches only.
+
+**Break found in that run.** Several found boards answered "404 not found", and two were job aggregators over 25 MB. They never got a "read" time, so they jumped the queue and took a read slot every run. Fix: such a board is parked for 30 days and then tried again (2 new tests).
+
+**Tests.** 15 test files, 526 checks, all passing on CI (Python 3.11).
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

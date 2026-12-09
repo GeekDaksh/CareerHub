@@ -53,6 +53,7 @@ From then on it runs, refreshes and redeploys by itself.
   - eligible for you
   - recent
   - a 60%+ match with one of your resumes
+- **Dead boards parked.** A job board found by search that answers "not found" (or is a huge aggregator) is set aside for 30 days, so it stops using a read slot every run.
 - **Apply with Claude.** This button on a job adds it to the apply queue (Applications tab). Fill in "Your application answers" once. Then ask Claude "apply to my Career Hub queue". Claude, through the Chrome extension, fills each form from those answers and the named resume. It stops before submitting, and **you review and press Submit**. It never types passwords and leaves personal questions (gender, disability, etc.) to you.
 
 ## Profiles: Daksh, Aruja, Lubhana
