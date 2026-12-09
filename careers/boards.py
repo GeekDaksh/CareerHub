@@ -31,6 +31,7 @@ SEARCHES_PER_RUN = int(os.environ.get("BOARD_SEARCHES_PER_RUN", "24"))
 BOARDS_PER_RUN = int(os.environ.get("BOARDS_PER_RUN", "25"))
 SEARCH_SECONDS = float(os.environ.get("BOARD_SEARCH_SECONDS", "150"))
 FORGET_AFTER_D = 30           # a board no search has found for this long is dropped
+DEAD_SIGNS = ("404", "over 25 MB")  # a found board answering like this is parked for FORGET_AFTER_D days
 
 
 def queries(titles_by_owner):
@@ -95,8 +96,8 @@ def companies(store, known_slugs, now=None, limit=BOARDS_PER_RUN):
     out = []
     items = sorted(store.get("boards", {}).items(), key=lambda kv: kv[1].get("read_at", 0))
     for key, e in items:
-        if key in known_slugs:
-            continue
+        if key in known_slugs or now - e.get("dead_at", 0) < FORGET_AFTER_D * 86400:
+            continue                     # built in already, or parked: the board said "not found" / was too big
         name = e.get("name") or re.sub(r"[-_]+", " ", e["slug"]).strip().title()
         out.append({"name": name, "tier": "Startup", "ats": e["ats"], "slug": e["slug"], "discovered": True,
                     "owners": sorted(e["owners"]), "rank": 900, "board_key": key,

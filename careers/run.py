@@ -195,8 +195,11 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
     got = collect(order(registry.CANDIDATES + mine, health) + to_read, work, now, budget, known)
     run_health = {n: h for n, h in work.items() if h.get("at") == now}      # companies visited this run
     for c in to_read:                                                     # remember when each found board was read
-        if (run_health.get(c["name"]) or {}).get("ok"):
+        h = run_health.get(c["name"]) or {}
+        if h.get("ok"):
             store["boards"][c["board_key"]]["read_at"] = now
+        elif any(s in str(h.get("error", "")) for s in BD.DEAD_SIGNS):    # wrong slug / aggregator: stop wasting a slot
+            store["boards"][c["board_key"]].update(read_at=now, dead_at=now)
     save(os.path.join(DIR, "boards.json"), store)
     for name, h in run_health.items():
         prev = health.get(name, {})

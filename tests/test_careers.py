@@ -361,6 +361,22 @@ chk(bj and bj[0]["owners"] == ["aruja"] and bj[0]["reach"] == "remote-unclear" a
     "a found board's jobs are collected, marked 'remote — check country', and tagged as Aruja's only")
 chk(json.load(open(os.path.join(WORK_B, "careers", "boards.json")))["boards"]["lever:buildco"].get("read_at") == now,
     "the board's read time is remembered (so boards are read in rotation)")
+
+
+def fake_404(cs, h, n, b, known):
+    for c in cs:
+        h[c["name"]] = ({"ok": False, "count": 0, "at": n, "error": "404 Client Error: Not Found"} if c["name"] == "Buildco"
+                        else {"ok": True, "count": 1, "at": n, "secs": 0})
+    return [dict(jobs_for(range(6))[i]) for i in range(6)]
+
+
+bstore["boards"]["lever:buildco"]["read_at"] = 0
+RB.run(now=now, collect=fake_404, board_search_fn=lambda n: (bstore, {"queries": 0}))
+dead = json.load(open(os.path.join(WORK_B, "careers", "boards.json")))["boards"]["lever:buildco"]
+chk(dead.get("dead_at") == now and not BD.companies({"boards": {"lever:buildco": dead}}, set(), now + 86400),
+    "a found board that says 'not found' is parked, so it stops taking a read slot every run")
+chk(BD.companies({"boards": {"lever:buildco": dead}}, set(), now + 31 * 86400),
+    "a parked board is tried again after 30 days")
 os.environ["DATA_DIR"] = WORK
 
 # ---------------------------------------------------------------- great-match email alerts
