@@ -1,17 +1,38 @@
 name: Gig + job radar
-# 4 times a day (08:15, 14:15, 20:15, 02:15 IST): freelance gigs, entry-level jobs, big companies' careers sites.
-# The 08:15 run also sends the morning email.
+# Aim: 4 runs a day. GitHub drops many scheduled runs on free repos (measured Dec 2026: 1-2 of 4 a day ran),
+# so it is asked every 2 hours and a run that comes less than 5 h after the last finished one stops at once.
+# The morning run also sends the morning email.
 on:
   schedule:
-    - cron: "45 2,8,14,20 * * *"
+    - cron: "45 */2 * * *"
   workflow_dispatch:
 concurrency:
   group: gig-radar
   cancel-in-progress: false
 permissions:
   contents: read
+  actions: read            # only to look up when this workflow last ran (the 5-hour gap check)
 jobs:
+  gate:                      # scheduled runs: skip if the last good run started under 5 hours ago
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      skip: ${{ steps.gap.outputs.skip }}
+    steps:
+      - id: gap
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # last run that really collected (a skipped run finishes in under a minute, so runs under 5 min don't count)
+          last=$(gh api "repos/${{ github.repository }}/actions/workflows/gigs.yml/runs?status=success&per_page=30" \
+            --jq '[.workflow_runs[] | select(((.updated_at|fromdate) - (.run_started_at|fromdate)) > 300)][0].run_started_at // ""')
+          if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 18000 ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "::notice::last good run started $last (under 5 h ago), so this one skips"
+          fi
   radar:
+    needs: gate
+    if: needs.gate.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
