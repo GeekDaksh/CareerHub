@@ -917,14 +917,21 @@ function learnPanel(L) {
 ACT.btoggle = (d, el) => { S.f[d.k] = el.checked; store.set("f:" + (S._user || "daksh"), S.f); render(); };
 ACT.bco = (d) => { S.f.bco = d.n || ""; store.set("f:" + (S._user || "daksh"), S.f); render(); window.scrollTo(0, 0); };
 document.addEventListener("toggle", (e) => { if (e.target.id === "copanel") { S.f.bcopen = e.target.open; store.set("f:" + (S._user || "daksh"), S.f); } }, true);
+function setReaction(id, r) {                      // show the change at once; the server learns in the background
+  const row = bigRows().find((x) => x.id === id);
+  if (row) row.r = r === "none" ? null : r;
+}
+let _reloadT = 0;
+function reloadSoon() { clearTimeout(_reloadT); _reloadT = setTimeout(() => load(true).catch(() => {}), 1500); }   // one reload after a burst of clicks
 ACT.react = async (d) => {
-  const row = bigRows().find((x) => x.id === d.id);
-  try { await post("/api/react", {id: d.id, r: d.r, reason: d.reason || null}); }
-  catch (e) { toast("Couldn't save that", true); return; }
-  if (row) row.r = d.r === "none" ? null : d.r;
+  const row = bigRows().find((x) => x.id === d.id), before = row ? row.r : null;
+  setReaction(d.id, d.r);
+  render();
   if (d.r === "dislike") toast("Hidden. Say why in Details to teach it faster — or tick “Show … I disliked” to undo.");
   else if (d.r === "like") toast("Liked — it will show more like this");
-  await load(true);
+  try { await post("/api/react", {id: d.id, r: d.r, reason: d.reason || null}); }
+  catch (e) { if (row) row.r = before; render(); toast("Couldn't save that — try again", true); return; }
+  reloadSoon();
 };
 ACT.coadd = async () => {
   try { const r = await post("/api/company", {name: $("#coName").value, url: $("#coUrl").value.trim(), tier: $("#coTier").value});
@@ -943,11 +950,28 @@ ACT.bmore = (d) => { S.f.bmore = {...(S.f.bmore || {}), [d.t]: true}; store.set(
 document.addEventListener("input", (e) => { if (e.target.id === "bq") { S.f.bq = e.target.value; clearTimeout(S._bq); S._bq = setTimeout(() => { render(); const q = $("#bq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("jrow")) ACT.job(e.target.dataset); });
 
+const JOBS = {};                                    // job details already opened (instant when reopened)
+async function fetchJob(id) {
+  for (let i = 0; i < 3; i++) {                    // the free host can be waking up: try again before giving up
+    let r;
+    try { r = await fetch("/api/job?id=" + encodeURIComponent(id)); } catch (e) { r = null; }
+    if (r && r.status === 401) { location.href = "/login"; return null; }
+    if (r && r.ok) return r.json();
+    if (r && r.status === 404) return {gone: true};
+    await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
+  }
+  return {error: true};
+}
 ACT.job = async (d) => {
-  openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p class="dim">Loading…</p>`);
-  let j;
-  try { const r = await fetch("/api/job?id=" + encodeURIComponent(d.id)); if (r.status === 401) { location.href = "/login"; return; } if (!r.ok) throw new Error(await r.text()); j = await r.json(); }
-  catch (e) { openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p>Couldn't load this job (it may have closed).</p>`); return; }
+  if (!JOBS[d.id] || d.fresh) openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p class="dim">Loading…</p>`);
+  let j = d.fresh ? null : JOBS[d.id];
+  if (!j) {
+    j = await fetchJob(d.id);
+    if (!j) return;
+    if (j.gone) { openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p>This job is no longer on the company's site (it closed or was taken down). The list is being refreshed.</p>`); reloadSoon(); return; }
+    if (j.error) { openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p>Couldn't reach Career Hub — it may be waking up.</p><p><button class="primary" data-act="job" data-id="${esc(d.id)}" data-fresh="1">Try again</button></p>`); return; }
+    JOBS[d.id] = j;
+  }
   const A = j.advice || {}, L = j.legit || {};
   const meta = JSON.stringify({title: j.title, company: j.company, url: j.url, platform: "Official careers site", location: j.location || ""});
   const s = st("role:" + j.id);
@@ -991,10 +1015,14 @@ ACT.role2 = (d) => {
   $("#dlg").close();
 };
 ACT.react2 = async (d) => {
-  try { await post("/api/react", {id: d.id, r: d.r, reason: d.reason || null}); } catch (e) { toast("Couldn't save that", true); return; }
-  if (d.reason) toast(`Noted: ${DIS_REASONS[d.reason]}`);
-  load(true);
-  ACT.job({id: d.id});
+  const j = JOBS[d.id], before = j ? j.r : null;
+  if (j) j.r = d.r === "none" ? null : d.r;          // update the open dialog at once
+  setReaction(d.id, d.r);
+  if (j) ACT.job({id: d.id});
+  try { await post("/api/react", {id: d.id, r: d.r, reason: d.reason || null}); }
+  catch (e) { if (j) { j.r = before; ACT.job({id: d.id}); } setReaction(d.id, before || "none"); toast("Couldn't save that — try again", true); return; }
+  toast(d.reason ? `Noted: ${DIS_REASONS[d.reason]}` : d.r === "like" ? "Liked — it will show more like this" : d.r === "dislike" ? "Disliked — say why below to teach it faster" : "Removed");
+  reloadSoon();
 };
 
 /* ---------- RESUMES ---------- */
@@ -1039,6 +1067,7 @@ async function load(fresh) {
   const r = await fetch("/api/data" + (fresh ? "?fresh=1" : ""));
   if (r.status === 401) { location.href = "/login"; return; }
   D = await r.json();
+  if (D.careers && D.careers.updated !== S._cupd) { S._cupd = D.careers.updated; for (const k in JOBS) delete JOBS[k]; }   // new job data: forget opened details
   D.tracker.items = D.tracker.items || {};
   if (S._user !== D.user.id) { S._user = D.user.id; S.f = store.get("f:" + D.user.id, {}); }   // filters are per profile
   applyProfile();

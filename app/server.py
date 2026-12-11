@@ -359,7 +359,7 @@ def _schedule_flush(u=OWNER):
 
 def model_for(jobs, u=OWNER):
     rs = list(reactions(u).values())
-    return LEARN.Model(rs, [LEARN.features(j) for j in jobs])
+    return LEARN.Model(rs, [features(j) for j in jobs])
 
 
 PROFILE_DEFAULT = {"degree": "bachelor", "grad_year": None, "field": "", "roles": [], "locations": []}
@@ -385,12 +385,54 @@ def visible_to(j, u):
     return not owners or u in owners
 
 
+_CDOC = {"key": None}
+_FEAT = {}
+
+
+def file_key(path):
+    """A key that changes only when the stored file changes (no download / parse when it hasn't)."""
+    if HF_TOKEN and DATA_REPO:
+        from huggingface_hub import hf_hub_download
+        try:
+            return os.path.realpath(hf_hub_download(DATA_REPO, path, repo_type="dataset", token=HF_TOKEN))
+        except Exception:
+            return None
+    p = os.path.join(LOCAL, path)
+    return f"{p}:{os.path.getmtime(p)}:{os.path.getsize(p)}" if os.path.exists(p) else None
+
+
+def careers_doc():
+    """The big-company job list, parsed once per new version of the file and slimmed to what the app shows.
+    Reads careers/app.json (small, written by the collector since Dec 2026), else the full official.json."""
+    name = "careers/app.json" if file_key("careers/app.json") else "careers/official.json"
+    key = (name, file_key(name))
+    if _CDOC["key"] != key:
+        doc = jread(name, {})
+        jobs = [j for j in doc.get("jobs", []) if j.get("visible") and j.get("family") != "Non-technical" and recent(j)]
+        if name.endswith("official.json"):          # old format: count, then drop what the app never shows
+            doc["nontech_hidden"] = sum(1 for j in doc.get("jobs", []) if j.get("family") == "Non-technical")
+            for j in jobs:
+                j["desc"] = (j.get("desc") or "")[:3500]
+        meta = {k: doc.get(k) for k in ("updated", "health", "links", "companies", "nontech_hidden")}
+        del doc
+        _CDOC.update(key=key, meta=meta, jobs={j["id"]: j for j in jobs})
+        _FEAT.clear()
+    return _CDOC
+
+
+def features(j):
+    """Learning features of a job, computed once per job."""
+    k = j["id"]
+    if k not in _FEAT:
+        _FEAT[k] = LEARN.features(j)
+    return _FEAT[k]
+
+
 def careers_view(resumes, u=OWNER):
-    doc = jread("careers/official.json", {})
-    alljobs = [j for j in doc.get("jobs", []) if j.get("visible") and j.get("family") != "Non-technical"]
-    CAREERS["jobs"] = {j["id"]: j for j in alljobs}
-    CAREERS["doc"] = doc
-    jobs = [j for j in alljobs if visible_to(j, u) and recent(j)]
+    cd = careers_doc()
+    doc = cd["meta"]
+    CAREERS["jobs"] = cd["jobs"]
+    jobs = [j for j in cd["jobs"].values() if visible_to(j, u) and recent(j)]
     prof = user_profile(u)
     have = [(r["name"], MATCH.skills_in(r.get("text", ""), implied=True)) for r in resumes]
     m = model_for(jobs, u)
@@ -400,7 +442,7 @@ def careers_view(resumes, u=OWNER):
     key = (len(rs), max((v["at"] for v in rs), default=0), len(jobs))
     chk = CAREERS.setdefault("check", {})
     if chk.get(u, (None, None))[0] != key:          # honest self-check, only recomputed when something changed
-        chk[u] = (key, LEARN.holdout_check(rs[-60:], [{"f": LEARN.features(x)} for x in jobs[:400]]))
+        chk[u] = (key, LEARN.holdout_check(rs[-60:], [{"f": features(x)} for x in jobs[:400]]))
     rows = []
     for j in jobs:
         row = {k: j.get(k) for k in ROW_FIELDS}
@@ -409,25 +451,28 @@ def careers_view(resumes, u=OWNER):
         row["n_skills"] = len(j.get("skills") or [])
         el = eligibility(j, prof)
         row["elig"] = {"ok": el.get("ok", True), "why": el.get("why", "")}
-        row["fy"], why = m.score(LEARN.features(j))
+        row["fy"], why = m.score(features(j))
         row["fy_why"] = [f"{x['sign']} {x['text']}" for x in why]
         row["r"] = (react.get(j["id"]) or {}).get("r")
         rows.append(row)
-    hidden_nt = sum(1 for j in doc.get("jobs", []) if j.get("family") == "Non-technical")
+    hidden_nt = doc.get("nontech_hidden") or 0
     mine = jread(P(u, "careerprefs/companies.json"), {}).get("companies", [])
-    roster = {c["name"]: c for c in doc.get("companies", []) if visible_to(c, u)}
-    health = doc.get("health", {})
+    roster = {c["name"]: c for c in doc.get("companies") or [] if visible_to(c, u)}
+    health = doc.get("health") or {}
     companies = []
+    per_co = {}
+    for j in jobs:
+        per_co[j["company"]] = per_co.get(j["company"], 0) + 1
     for name, c in roster.items():
         h = health.get(name) or {}
-        companies.append({**c, "count": sum(1 for j in jobs if j["company"] == name), "ok": h.get("ok"), "error": h.get("error", "")})
+        companies.append({**c, "count": per_co.get(name, 0), "ok": h.get("ok"), "error": h.get("error", "")})
     for e in mine:                                   # added in the app, not collected yet
         if e["name"] not in roster:
             companies.append({"name": e["name"], "tier": e.get("tier"), "custom": True, "auto": None, "count": 0,
                               "why": "waiting for the next update (it looks for this company's job list then)"})
     learn = m.summary()
     learn["check"] = chk.get(u, (None, None))[1]
-    return {"rows": rows, "updated": doc.get("updated"), "links": [l for l in doc.get("links", []) if visible_to(l, u)],
+    return {"rows": rows, "updated": doc.get("updated"), "links": [l for l in doc.get("links") or [] if visible_to(l, u)],
             "health": {k: v for k, v in health.items() if k in roster}, "nontech_hidden": hidden_nt,
             "companies": companies, "mine": mine, "learn": learn,
             "profile": {k: prof.get(k) for k in ("degree", "grad_year")}}
@@ -439,11 +484,14 @@ _ELIG = {}
 def eligibility(j, prof):
     """Each profile's own degree / batch decides (cached per job + profile)."""
     from careers import eligible as EL
-    k = (j["id"], j.get("last_seen"), prof.get("degree"), prof.get("grad_year"))
+    deg, yr = prof.get("degree") or "bachelor", prof.get("grad_year")
+    if j.get("eligible") and j.get("elig_for") == [deg, yr]:
+        return j["eligible"]                       # the collector already checked it for this degree / batch
+    k = (j["id"], len(j.get("desc") or ""), j.get("title"), deg, yr)
     if k not in _ELIG:
         if len(_ELIG) > 20000:
             _ELIG.clear()
-        _ELIG[k] = EL.check(j, prof.get("degree") or "bachelor", prof.get("grad_year"))
+        _ELIG[k] = EL.check(j, deg, yr)
     return _ELIG[k]
 
 
@@ -736,7 +784,7 @@ def job_detail(request: Request, id: str):
     adv = MATCH.advise(j, resumes)
     out = {k: j.get(k) for k in ROW_FIELDS + ["family_evidence", "level_evidence", "desc", "ats"]}
     m = (CAREERS.get("model") or {}).get(u) or model_for([x for x in CAREERS["jobs"].values() if visible_to(x, u)], u)
-    fy, why = m.score(LEARN.features(j))
+    fy, why = m.score(features(j))
     prof = user_profile(u)
     disliked = {k for k, v in reactions(u).items() if v.get("r") in ("dislike", "hidden")}
     senior_ok = j.get("fresher_fit") == "too senior"
@@ -747,8 +795,8 @@ def job_detail(request: Request, id: str):
                 or (x.get("fresher_fit") == "too senior" and not senior_ok):
             continue
         seen.add(k)
-        cands.append((x["id"], LEARN.features(x)))
-    sim = [CAREERS["jobs"][i] for i in m.similar(LEARN.features(j), cands)]
+        cands.append((x["id"], features(x)))
+    sim = [CAREERS["jobs"][i] for i in m.similar(features(j), cands)]
     return {**out, "legit": j["legit"], "advice": adv, "eligible": eligibility(j, prof),
             "fy": fy, "fy_why": why, "r": (reactions(u).get(j["id"]) or {}).get("r"),
             "similar": [{k: x.get(k) for k in ("id", "company", "title", "family", "fresher_fit", "location")} for x in sim]}
@@ -774,7 +822,7 @@ async def react(req: Request):
                 raise HTTPException(404, "job not found")
             prev = data.get(jid) or {}
             data[jid] = {"r": r, "reason": reason, "at": time.time(),
-                         "f": LEARN.features(j) if j else prev.get("f", []),
+                         "f": features(j) if j else prev.get("f", []),
                          "title": (j or prev).get("title", "")[:120], "company": (j or prev).get("company", "")[:60]}
             if len(data) > LEARN.MAX_REACTIONS:              # keep the newest
                 for k in sorted(data, key=lambda k: data[k]["at"])[:len(data) - LEARN.MAX_REACTIONS]:

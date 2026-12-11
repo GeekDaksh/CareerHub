@@ -65,12 +65,32 @@ def order(companies, health):
     return out
 
 
+APP_DESC = 3500        # description kept in the app's file (the full post is one click away)
+
+
+def app_view(doc, now):
+    """The small file the web app reads (careers/app.json): only jobs it can show — visible, technical, from the
+    last MAX_JOB_AGE_DAYS days — with shorter descriptions. The full list stays in official.json for the collector.
+    Added Dec 2026: the app ran out of memory (512 MB) parsing the full 12k-job file, and restarted mid-click."""
+    cut = CFG.MAX_JOB_AGE_DAYS * 86400
+    jobs = []
+    for j in doc.get("jobs", []):
+        t = j.get("posted") or j.get("first_seen")
+        if not j.get("visible") or j.get("family") == "Non-technical" or (t and now - float(t) > cut):
+            continue
+        jobs.append({**j, "desc": (j.get("desc") or "")[:APP_DESC]})
+    return {"updated": doc.get("updated"), "jobs": jobs, "health": doc.get("health", {}), "links": doc.get("links", []),
+            "companies": doc.get("companies", []),
+            "nontech_hidden": sum(1 for j in doc.get("jobs", []) if j.get("family") == "Non-technical")}
+
+
 def enrich(j, company, now):
     c = K.classify(j)
     j.update(c)
     j["skills"] = M.job_skills(j)            # what the job asks for (server compares it with your resumes)
     j["hard"] = M.hard_requirements(j)
     j["eligible"] = EL.check(j, CFG.PROFILE.get("degree", "bachelor"), CFG.PROFILE.get("grad_year"))
+    j["elig_for"] = [CFG.PROFILE.get("degree", "bachelor"), CFG.PROFILE.get("grad_year")]   # the app reuses it for this profile
     j["reach"] = BD.reach(j.get("location")) or "india"
     if j["reach"] == "abroad":
         j["region"] = BD.abroad_region(j.get("location"))
@@ -257,6 +277,7 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
         save(path, {"updated": now, "jobs": kept, "health": health, "links": links, "custom": custom_cache, "companies": roster})
     else:
         save(path, {**old, "health": health, "custom": custom_cache, "companies": roster})
+    save(os.path.join(DIR, "app.json"), app_view(load(path, {}), now))
     if ok and os.environ.get("CAREERS_ALERTS", "1") == "1":
         try:
             from careers import alerts
