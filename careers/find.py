@@ -103,7 +103,21 @@ def find(c):
     return None
 
 
+def check_links():
+    """Does each careers link in candidates.LINKS answer (status under 400)? One GET each, paced."""
+    from gigs.sources import SESSION
+    for tier, name, url, _ in CA.LINKS:
+        try:
+            S._pace(url)
+            r = SESSION.get(url, timeout=25, allow_redirects=True)
+            print(f"LINK|{name}|{r.status_code}|{r.url[:120]}", flush=True)
+        except Exception as e:
+            print(f"LINK|{name}|ERR|{type(e).__name__}", flush=True)
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "links":
+        return check_links()
     shard, shards = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     mine = [c for i, c in enumerate(CA.CANDIDATES) if i % shards == shard]
     t0, hits = time.time(), 0

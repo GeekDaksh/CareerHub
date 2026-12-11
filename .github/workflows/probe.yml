@@ -5,30 +5,30 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: probe, dump, explore, explore2, explore3 or find
+        description: probe, dump, explore, explore2, explore3, find or links
         default: probe
 permissions:
   contents: read
 jobs:
   find:                      # which researched companies have a public job board (careers/find.py), 4 shards
-    if: inputs.mode == 'find'
+    if: inputs.mode == 'find' || inputs.mode == 'links'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: ${{ fromJSON(inputs.mode == 'links' && '[0]' || '[0, 1, 2, 3]') }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0 (Node 24)
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0 (Node 24)
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python -m careers.find ${{ matrix.shard }} 4
+      - run: python -m careers.find ${{ inputs.mode == 'links' && 'links' || format('{0} 4', matrix.shard) }}
         env:
           PYTHONUNBUFFERED: "1"
   probe:
-    if: inputs.mode != 'find'
+    if: inputs.mode != 'find' && inputs.mode != 'links'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
