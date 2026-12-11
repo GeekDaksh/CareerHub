@@ -30,7 +30,9 @@ def age(j):
 def main():
     out = []
     doc = load("careers/official.json", {})
-    jobs = [j for j in doc.get("jobs", []) if j.get("visible") and j.get("family") != "Non-technical" and not j.get("owners")]
+    alljobs = doc.get("jobs", [])
+    jobs = [j for j in alljobs if j.get("visible") and j.get("family") != "Non-technical"
+            and (not j.get("owners") or "daksh" in j["owners"])]
     res = load("resumes/resumes.json", {}).get("resumes", [])
     have = [M.skills_in(r.get("text", ""), implied=True) for r in res]
     C = collections.Counter
@@ -43,10 +45,17 @@ def main():
     out.append(f"fresher+eligible+≤60d {len(good)} (ML {sum(1 for j in good if j.get('is_ml'))}, intern {sum(1 for j in good if j.get('level') == 'Intern')})")
     out.append(f"by family {dict(C(j['family'] for j in good).most_common(8))}")
     out.append(f"by company {dict(C(j['company'] for j in good).most_common(12))}")
+    ab = [j for j in good if j.get("reach") == "abroad"]
+    out.append(f"WHERE (fresher+eligible+≤60d): {dict(C(j.get('reach') for j in good))} · abroad by region {dict(C(j.get('region') for j in ab))}")
+    out.append(f"abroad visa tags {dict(C(j.get('visa') for j in ab))} · hidden as 'can't sponsor' (all levels) "
+               f"{sum(1 for j in alljobs if j.get('visa') == 'no')} · abroad by company {dict(C(j['company'] for j in ab).most_common(10))}")
+    out.append(f"by tier (fresher+eligible+≤60d) {dict(C(j['company_tier'] for j in good))} · startup sectors {dict(C(j.get('sector') for j in good if j.get('sector')))}")
     if have:
         best = [max((M.quick(j.get('skills') or [], h) or 0) for h in have) for j in good]
         b = C("≥60" if x >= 60 else "40-59" if x >= 40 else "20-39" if x >= 20 else "<20" for x in best)
         out.append(f"resumes {len(res)} · best match on those jobs {dict(b)}")
+        ba = C("≥60" if x >= 60 else "40-59" if x >= 40 else "<40" for x, j in zip(best, good) if j.get("reach") == "abroad")
+        out.append(f"best match, abroad only {dict(ba)}")
     else:
         out.append("resumes 0 (none uploaded)")
     roles = load("roles/roles.json", {}).get("roles", [])
