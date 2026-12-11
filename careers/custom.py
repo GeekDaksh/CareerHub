@@ -10,7 +10,7 @@ Found settings are cached by the collector in careers/official.json → "custom"
 import re
 
 MAX_COMPANIES = 30
-TIERS = ["FAANG+", "Big tech", "Finance & payments", "India major", "Startup"]
+TIERS = ["FAANG+", "Big tech", "Finance & payments", "India major", "Indian IT services", "International", "Startup"]
 SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$")
 NAME = re.compile(r"^[\w .,&()'+-]{1,60}$")
 

@@ -56,6 +56,19 @@ From then on it runs, refreshes and redeploys by itself.
 - **Dead boards parked.** A job board found by search that answers "not found" (or is a huge aggregator) is set aside for 30 days, so it stops using a read slot every run.
 - **Apply with Claude.** This button on a job adds it to the apply queue (Applications tab). Fill in "Your application answers" once. Then ask Claude "apply to my Career Hub queue". Claude, through the Chrome extension, fills each form from those answers and the named resume. It stops before submitting, and **you review and press Submit**. It never types passwords and leaves personal questions (gender, disability, etc.) to you.
 
+## International, Indian companies and researched startups (11 Dec 2026)
+
+- **Jobs abroad** (Europe, Asia, Australia / NZ, Middle East): each one gets a tag from its own text: **sponsors visa**, **relocation help** or **visa not stated**. Roles that say they can't sponsor, or that need existing work rights there, are hidden. Only Daksh's profile sees jobs abroad (`ABROAD_*` in `config.py`). The Americas are left out.
+- **Where filter** on Big companies: India · Remote · Abroad.
+- **Email alerts abroad** only for roles that sponsor the visa or help you relocate.
+- **New companies**, each checked by `careers/find.py` on GitHub's servers (robots.txt first):
+  - International: 43 job boards that answered (Agoda, Wolt, HelloFresh, Celonis, Deliveroo, Woven by Toyota, Isomorphic Labs, Helsing, Wayve…) plus 15 careers links (Booking.com, Zalando, Spotify, Canva, Grab, Mercari, SAP…).
+  - Amazon new-grad, intern and ML roles in 9 countries abroad.
+  - Indian tech companies: 9 more boards (InMobi, Paytm, Zeta, Glance, Groww, Druva, Mindtickle, Atlan, Pocket FM), Fractal (Workday) and links (Razorpay, PhonePe, Zepto, Postman, BrowserStack…).
+  - Indian IT services: fresher-hiring links (TCS, Infosys, Wipro, HCLTech, Tech Mahindra, Cognizant, Accenture, Capgemini, LTM, Persistent, Tata Elxsi, LTTS, KPIT).
+  - Startups (AI / ML, bio & health AI, drones / defence / space / robotics): 12 boards + 12 links, each with a sector tag.
+- **More runs.** GitHub was skipping half of the scheduled runs, so the radar is now asked every 2 hours and skips itself if the last real run was under 5 hours ago.
+
 ## Profiles: Daksh, Aruja, Lubhana
 
 One app, three separate profiles. Each person signs in with **their own password** and gets their own:

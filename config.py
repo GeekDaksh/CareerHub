@@ -271,3 +271,12 @@ MAX_JOB_AGE_DAYS = 60          # show only roles posted (or first seen) in the l
 ALERT_MIN_MATCH = 60           # email a new role at once when one of your resumes matches it this well (%) …
 ALERT_LEVELS = ["fits", "check"]   # … and it's fresher-level (or the post doesn't say), you're eligible, and it's recent
 ALERT_MAX_PER_EMAIL = 12
+
+# International (Daksh, Dec 2026): Europe, Asia, Australia / NZ and the Middle East (the Americas are left out:
+# entry-level visas there are rare without a local degree). A job abroad gets a visa tag read from its own text;
+# one that says it can't sponsor (or needs existing work rights) is hidden. Only these profiles see jobs abroad.
+ABROAD_ON = True
+ABROAD_REGIONS = ["europe", "asia", "australia", "mideast"]
+ABROAD_OWNERS = ["daksh"]
+ABROAD_ALERT_VISA = ["sponsors", "relocation"]      # an abroad job is emailed only if it says it helps with the move
+AMAZON_ABROAD = ["IRL", "LUX", "DEU", "GBR", "NLD", "JPN", "SGP", "AUS", "ARE"]   # amazon.jobs country codes

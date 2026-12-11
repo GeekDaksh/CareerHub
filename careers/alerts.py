@@ -36,6 +36,8 @@ def picks(jobs, resumes, now, alerted):
             continue
         if not j.get("visible") or j.get("family") == "Non-technical" or j.get("fresher_fit") not in C.ALERT_LEVELS:
             continue
+        if j.get("reach") == "abroad" and j.get("visa") not in C.ABROAD_ALERT_VISA:
+            continue                       # abroad: only roles that say they sponsor the visa or help you move
         t = j.get("posted") or j.get("first_seen")
         if t and now - t > C.MAX_JOB_AGE_DAYS * 86400:
             continue
@@ -48,11 +50,15 @@ def picks(jobs, resumes, now, alerted):
     return out[:C.ALERT_MAX_PER_EMAIL]
 
 
+VISA_WORDS = {"sponsors": "sponsors the visa", "relocation": "helps you relocate"}
+
+
 def render(items, app_url):
     e = html.escape
     rows = "".join(
         f'<tr><td style="padding:10px 0;border-bottom:1px solid #eee"><b>{e(j["title"])}</b><br>'
-        f'<span style="color:#555">{e(j["company"])} · {e(str(j.get("location") or ""))[:60]} · {e(j.get("level") or "")}</span><br>'
+        f'<span style="color:#555">{e(j["company"])} · {e(str(j.get("location") or ""))[:60]} · {e(j.get("level") or "")}'
+        f'{" · abroad, " + e(VISA_WORDS.get(j.get("visa"), "")) if j.get("reach") == "abroad" else ""}</span><br>'
         f'<span style="color:#1a7f37">{j["_match"]}% match with “{e(j["_resume"])}”</span> · real {j["legit"]["pct"]}%<br>'
         f'<a href="{e(j["url"])}">Open on {e(j["company"])}\'s site</a></td></tr>' for j in items)
     return (f'<div style="font-family:Arial,sans-serif;max-width:640px"><h2>{len(items)} new role(s) that fit you well</h2>'

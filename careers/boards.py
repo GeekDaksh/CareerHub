@@ -26,12 +26,18 @@ from careers import custom as CU
 BOARDS = [("lever", "jobs.lever.co"), ("ashby", "jobs.ashbyhq.com"), ("greenhouse", "boards.greenhouse.io"),
           ("greenhouse", "job-boards.greenhouse.io")]
 WHERE = ["India", "remote"]
+WHERE_ABROAD = ['"visa sponsorship"', '"relocation"']   # extra places, only for config.ABROAD_OWNERS
 LEVEL_WORDS = ["intern", "new grad", "junior", "entry level", "fresher"]   # entry-level only (Daksh, Dec 2026)
 SEARCHES_PER_RUN = int(os.environ.get("BOARD_SEARCHES_PER_RUN", "24"))
 BOARDS_PER_RUN = int(os.environ.get("BOARDS_PER_RUN", "25"))
 SEARCH_SECONDS = float(os.environ.get("BOARD_SEARCH_SECONDS", "150"))
 FORGET_AFTER_D = 30           # a board no search has found for this long is dropped
 DEAD_SIGNS = ("404", "over 25 MB")  # a found board answering like this is parked for FORGET_AFTER_D days
+
+
+def _abroad_for(owner):
+    import config as CFG
+    return CFG.ABROAD_ON and owner in CFG.ABROAD_OWNERS
 
 
 def queries(titles_by_owner):
@@ -43,8 +49,9 @@ def queries(titles_by_owner):
             for owner, titles in titles_by_owner.items():
                 if i < len(titles):
                     t = re.sub(r'["\\]', "", titles[i])[:60]
+                    places = WHERE + (WHERE_ABROAD if _abroad_for(owner) else [])
                     for _, site in BOARDS:
-                        for w in WHERE:
+                        for w in places:
                             out.append((owner, f'site:{site} "{t}" {lw} {w}'))
     return out
 
@@ -112,16 +119,30 @@ REMOTE_ELSEWHERE = re.compile(r"\b(us|usa|u\.s\.|united states|canada|uk|united 
 REMOTE = re.compile(r"\b(remote|anywhere|worldwide|work from home|wfh|distributed)\b", re.I)
 
 
+def abroad_region(location):
+    """Target region abroad (config.ABROAD_REGIONS) named in the location, or None (also None when abroad is off)."""
+    import config as CFG
+    from careers import geo
+    if not CFG.ABROAD_ON:
+        return None
+    rs = geo.regions(location)
+    return next((r for r in CFG.ABROAD_REGIONS if r in rs), None)
+
+
 def reach(location):
-    """→ 'india' | 'remote-open' | 'remote-unclear' | None (not reachable from India)."""
+    """→ 'india' | 'remote-open' | 'remote-unclear' | 'abroad' | None (not reachable).
+    'abroad' = an office (or remote tied to a country) in Europe / Asia / Australia / Middle East — needs a visa."""
     from careers.sources import INDIA, REMOTE_OPEN
     loc = str(location or "")
     if INDIA.search(loc):
         return "india"
+    ab = abroad_region(loc)
     if REMOTE.search(loc):
         if REMOTE_OPEN.search(loc) and not REMOTE_ELSEWHERE.search(loc):
             return "remote-open"
+        if ab:
+            return "abroad"
         if REMOTE_ELSEWHERE.search(loc):
             return None
         return "remote-unclear"
-    return None
+    return "abroad" if ab else None

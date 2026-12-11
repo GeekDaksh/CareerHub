@@ -780,7 +780,15 @@ const ROLE_GROUP = {"GenAI / LLM": "ML & AI", "Computer Vision": "ML & AI", "MLO
 const GROUPS = ["ML & AI", "Software", "Data", "Hardware & robotics", "Product", "Other tech"];
 const FITS = {fits: "Fits a fresher", stretch: "Stretch (1–3 yrs)", check: "Level not stated", "too senior": "Too senior"};
 const FIT_CLS = {fits: "bA", stretch: "bB", check: "bC", "too senior": "bD"};
-const TIERS = ["FAANG+", "Big tech", "Finance & payments", "India major", "Startup"];
+const TIERS = ["FAANG+", "Big tech", "Finance & payments", "India major", "Indian IT services", "International", "Startup"];
+const TIER_TITLE = {"Startup": "Startups (researched + yours + found on job boards)", "India major": "Indian tech companies",
+  "International": "International (Europe, Asia, Australia, Middle East)", "Indian IT services": "Indian IT services (fresher drives)"};
+const REGION = {europe: "Europe", asia: "Asia", australia: "Australia / NZ", mideast: "Middle East"};
+const VISA = {sponsors: ["bA", "sponsors visa", "The post says it sponsors a work visa"],
+  relocation: ["bB", "relocation help", "The post offers relocation help but doesn't mention the visa: ask before applying"],
+  unknown: ["bC", "visa not stated", "The post doesn't say whether it sponsors a visa: check before applying"]};
+const WHERE = ["India", "Remote", "Abroad"];
+const whereOf = (j) => j.reach === "abroad" ? "Abroad" : String(j.reach || "").startsWith("remote") ? "Remote" : "India";
 const DIS_REASONS = {senior: "Too senior", field: "Not my field", company: "Not this company", place: "Wrong place / mode"};
 const learnOn = () => ((D.careers || {}).learn || {}).active;
 const roleGroup = (j) => j.is_ml ? "ML & AI" : (ROLE_GROUP[j.family] || "Other tech");
@@ -809,6 +817,8 @@ function jobRow(j) {
         <span class="tag">${esc(j.cities.slice(0, 2).join(", "))}${j.cities.length > 2 ? ` +${j.cities.length - 2}` : ""}</span>
         ${j.posted ? `<span class="tag">${esc(ago(j.posted))}</span>` : ""}
         ${j.reach === "remote-unclear" ? `<span class="tag bC" title="The post says only 'Remote' — check it's open to people in India">Remote · check country</span>` : j.reach === "remote-open" ? `<span class="tag bA">Remote · open worldwide / APAC</span>` : ""}
+        ${j.reach === "abroad" ? `<span class="tag ${(VISA[j.visa] || VISA.unknown)[0]}" title="${esc((VISA[j.visa] || VISA.unknown)[2])}">🌍 ${esc(REGION[j.region] || "Abroad")} · ${esc((VISA[j.visa] || VISA.unknown)[1])}</span>` : ""}
+        ${j.sector ? `<span class="tag">${esc(j.sector)}</span>` : ""}
         ${j.elig && !j.elig.ok ? `<span class="tag bD" title="You can't apply to this one">Not eligible: ${esc(j.elig.why)}</span>` : ""}</div></div>
     <div class="side">
       ${j.fy != null ? `<span class="pill ${pctCls(j.fy)}" title="${esc((j.fy_why || []).join(" · ") || "Learned from your likes and dislikes")}"><b>${j.fy}</b>for you</span>` : ""}
@@ -821,10 +831,11 @@ function jobRow(j) {
 function careerBig() {
   const C = D.careers || {rows: []};
   const fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "check"].map((k) => FITS[k]));     // entry-level only by default
+  const fW = fsel("bwhere", WHERE);
   const q = (S.f.bq || "").toLowerCase();
   const all = bigRows();
   const notElig = all.filter((j) => j.elig && !j.elig.ok).length, disliked = all.filter((j) => ["dislike", "hidden"].includes(j.r)).length;
-  let list = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && st("role:" + j.id) !== "hidden" &&
+  let list = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && st("role:" + j.id) !== "hidden" &&
     (S.f.bnotelig || !j.elig || j.elig.ok) && (S.f.bdis || !["dislike", "hidden"].includes(j.r)) &&
     (!S.f.bco || j.company === S.f.bco) &&
     (!q || `${j.title} ${j.company} ${j.location} ${j.family} ${(j.specialties || []).join(" ")}`.toLowerCase().includes(q)));
@@ -842,19 +853,21 @@ function careerBig() {
     const r = rows.filter((j) => j.company_tier === t);
     const lk = links.filter((l) => l.tier === t);
     const n = more[t] ? r.length : Math.min(r.length, 15);
-    return `<div class="tier"><h3>${esc(t === "Startup" ? "More companies — yours + found on job boards" : t)}</h3><span class="dim small">${r.length} roles · ${new Set(r.map((j) => j.company)).size} companies</span></div>
+    return `<div class="tier"><h3>${esc(TIER_TITLE[t] || t)}</h3><span class="dim small">${r.length} roles · ${new Set(r.map((j) => j.company)).size} companies</span></div>
       ${r.length ? `<div class="jlist">${r.slice(0, n).map(jobRow).join("")}</div>` : '<p class="empty">Nothing here with these filters.</p>'}
       ${r.length > n ? `<p><button class="mini" data-act="bmore" data-t="${esc(t)}">Show all ${r.length}</button></p>` : ""}
       ${lk.length ? `<p class="small dim" style="margin-top:10px">Not read automatically (their site doesn't allow it) — search there: ${lk.map((l) => `<a class="mini" href="${safeUrl(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" ")}</p>` : ""}`;
   }).join("");
   const ok = Object.values(C.health || {}).filter((h) => h.ok).length;
-  return `<div class="page-head"><h2>Big companies</h2><p>Vacancies read straight from each company's <b>own careers site</b> — FAANG+ first, then big tech, then India's majors. Every job shows how well your resumes match and how sure we are it's real. Click any row for details. Startups are in <a href="#career/jobs">Startups & more</a>.</p></div>
+  return `<div class="page-head"><h2>Big companies</h2><p>Vacancies read straight from each company's <b>own careers site</b> — FAANG+ first, then big tech, Indian tech companies, international companies that sponsor visas, and researched startups. Every job shows how well your resumes match and how sure we are it's real. Click any row for details. Startups are in <a href="#career/jobs">Startups & more</a>.</p></div>
     ${D.resumes.length ? "" : `<p class="note">Upload your resumes in the <a href="#career/resumes">Resumes</a> tab to see match %, which resume to send, and what to put in it.</p>`}
     <div class="filters">
       <div class="frow"><input class="search" id="bq" placeholder="Search title, company, city, skill…" value="${esc(S.f.bq || "")}">
         <select class="sel" data-change="bsort"><option value="match">Best match</option><option value="fy" ${sort === "fy" ? "selected" : ""} ${learnOn() ? "" : "disabled"}>For you${learnOn() ? "" : ` (after ${Lr.needs || 3} more 👍/👎)`}</option><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="company" ${sort === "company" ? "selected" : ""}>Company order</option></select></div>
       <div class="frow" data-all='${esc(JSON.stringify(GROUPS))}'><span class="lab">Role</span>${chips(GROUPS, fG, "bgrp")}</div>
       <div class="frow" data-all='${esc(JSON.stringify(Object.values(FITS)))}'><span class="lab">Level</span>${chips(Object.values(FITS), fF, "bfit")}</div>
+      <div class="frow" data-all='${esc(JSON.stringify(WHERE))}'><span class="lab">Where</span>${chips(WHERE, fW, "bwhere")}
+        <span class="dim small">Abroad: roles that say they can't sponsor a visa are already hidden.</span></div>
     </div>
     <div class="frow small">
       <label><input type="checkbox" data-act="btoggle" data-k="bnotelig" ${S.f.bnotelig ? "checked" : ""}> Show ${notElig} I'm not eligible for (PhD / Master's / other batch)</label>

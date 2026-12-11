@@ -203,5 +203,25 @@ Daksh has four buttons: **Report scam**, **Not a scam**, **It's senior** and **I
 
 **Tests.** 15 test files, 526 checks, all passing on CI (Python 3.11).
 
+## 9g. International, Indian companies, researched startups (2026-12-11)
+**Was the Dec 9 upgrade working?** Partly. In the next runs, alerts went out (3 roles, then 6), and fresher-fit ML/AI roles at big companies rose from 430 to 450. But GitHub ran the radar only 1–2 times a day instead of 4, because it drops scheduled runs on free repos. **Fix:** the radar is now asked every 2 hours, and a separate gate job skips the run if the last real run (over 5 minutes long) started under 5 hours ago. The gate query was tested on the real run history.
+
+**Research → verification.**
+- 287 companies were listed from sector lists (AI, health / bio AI, drones & defence, space, quantum) and from public lists of companies that have sponsored visas for engineers from India.
+- `careers/find.py` tried each name on 6 public job-board systems from GitHub's servers, robots.txt first (4 shards, run 48768291357). 74 answered.
+- Then they were checked by hand:
+  - Name clashes were dropped: "Nurix" was a US biotech, "Even", "Peak" and "Wise" were other companies, and one Personio board had 174 jobs, implausible for that startup.
+  - Workable's widget answered every name with an empty list, so it proves nothing and is not used.
+  - Personio feeds are mostly disallowed by robots.txt and were skipped.
+- **Result:** 65 new boards in the registry, plus a careers link for 54 more. The links were checked twice to answer. 403 / 406 means the site blocks bots but opens in a browser.
+
+**Visa wording** (`careers/visa.py`).
+- 32 hand-written phrasings are frozen with a hash lock (`eval/visa_gold.jsonl`). The detector scores 32/32.
+- This is a **train score**: it was tuned on the same set, after 2 misses were fixed ("visa support" and "must hold a valid work permit").
+- "Can't sponsor" always wins over "relocation". An application question ("will you require sponsorship?") is not read as an offer.
+- Real-post accuracy is not measured yet. The live tag counts after a few runs are the next check.
+
+**Tests.** 16 files, all pass. The new `tests/test_international.py` has 22 checks.
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

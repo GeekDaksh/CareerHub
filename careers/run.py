@@ -18,6 +18,7 @@ import time
 
 import config as CFG
 from careers import boards as BD, classify as K, custom as CU, eligible as EL, legit, match as M, registry, sources as S
+from careers import visa as VISA
 from common import settings as SETTINGS
 from common import gates
 
@@ -71,8 +72,13 @@ def enrich(j, company, now):
     j["hard"] = M.hard_requirements(j)
     j["eligible"] = EL.check(j, CFG.PROFILE.get("degree", "bachelor"), CFG.PROFILE.get("grad_year"))
     j["reach"] = BD.reach(j.get("location")) or "india"
+    if j["reach"] == "abroad":
+        j["region"] = BD.abroad_region(j.get("location"))
+        j["visa"] = VISA.status(j.get("desc"))
+    else:
+        j.pop("region", None), j.pop("visa", None)
     j["legit"] = legit.official(j, company, j.get("last_seen"), now)
-    j["visible"] = j["legit"]["pct"] >= 55
+    j["visible"] = j["legit"]["pct"] >= 55 and j.get("visa") != "no"     # abroad + "can't sponsor" → hidden
     if c["family"] == "Non-technical":
         j["desc"] = (j.get("desc") or "")[:DESC_KEEP_NONTECH]
     else:
@@ -231,6 +237,12 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
             j["owners"] = co["owners"]          # added by someone in the app → shown only to them
         else:
             j.pop("owners", None)
+        if j["reach"] == "abroad":              # jobs abroad: only for the profiles that asked for them
+            j["owners"] = sorted(set(j.get("owners") or CFG.ABROAD_OWNERS) & set(CFG.ABROAD_OWNERS))
+            if not j["owners"]:
+                j["visible"] = False
+        if co.get("sector"):
+            j["sector"] = co["sector"]
         kept.append(j)
     kept.sort(key=lambda j: (registry.TIER_RANK.get(j["company_tier"], 9), j.get("company_rank", 99), -(j.get("posted") or 0)))
     prev_visible = sum(1 for j in old.get("jobs", []) if j.get("visible"))

@@ -128,12 +128,12 @@ def in_reach(loc):
 
 
 def ok_loc(c, loc):
-    """Built-in companies: India / remote-open-to-India only. Boards found by web search: plain "Remote" is kept
+    """Built-in companies: India / remote-open-to-India, plus offices in the target regions abroad (config.ABROAD_*). Boards found by web search: plain "Remote" is kept
     too (marked unclear later); remote tied to another country is dropped (careers.boards.reach)."""
+    from careers.boards import abroad_region, reach
     if c.get("discovered"):
-        from careers.boards import reach
         return reach(loc) is not None
-    return in_reach(loc)
+    return in_reach(loc) or abroad_region(loc) is not None
 
 
 def post_json(url, body, headers=None, timeout=30):
@@ -174,8 +174,30 @@ def _job(company, jid, title, url, loc, posted, desc="", kind="", ats="", extra=
 
 
 # ---------------------------------------------------------------- Amazon
+AMAZON_ABROAD_QUERIES = ["graduate", "intern", "machine learning"]
+AMAZON_CC = {"IRL": "Ireland", "LUX": "Luxembourg", "DEU": "Germany", "GBR": "United Kingdom", "NLD": "Netherlands",
+             "JPN": "Japan", "SGP": "Singapore", "AUS": "Australia", "ARE": "UAE"}
+
+
 def amazon(c, queries=QUERIES, pages=2):
+    import config as CFG
     out = {}
+    if CFG.ABROAD_ON:                          # new-grad / intern / ML roles in the target countries abroad (1 page each)
+        for cc in CFG.AMAZON_ABROAD:
+            for q in AMAZON_ABROAD_QUERIES:
+                d = cget("https://www.amazon.jobs/en/search.json", params={
+                    "base_query": q, "country": cc, "result_limit": 50, "offset": 0, "sort": "recent"})
+                for x in d.get("jobs") or []:
+                    if str(x.get("country_code", "")).upper() != cc:
+                        continue
+                    desc = " ".join(filter(None, [x.get("description"), "Basic qualifications: " + str(x.get("basic_qualifications") or ""),
+                                                  "Preferred qualifications: " + str(x.get("preferred_qualifications") or "")]))
+                    kind = "internship" if x.get("is_intern") else ("graduate" if x.get("university_job") else "")
+                    loc = x.get("normalized_location") or x.get("location") or ""
+                    if AMAZON_CC.get(cc, "") and AMAZON_CC[cc].lower() not in loc.lower():
+                        loc = f"{loc}, {AMAZON_CC[cc]}".strip(", ")      # so the country is always readable
+                    out[x["id"]] = _job(c["name"], x["id"], x.get("title"), "https://www.amazon.jobs" + str(x.get("job_path") or ""),
+                                        loc, x.get("posted_date"), desc, kind, "amazon.jobs", {"team": x.get("job_category")})
     for q in queries:
         for p in range(pages):
             d = cget("https://www.amazon.jobs/en/search.json", params={
