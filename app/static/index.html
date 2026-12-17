@@ -477,11 +477,11 @@ function careerJobs() {
     (S.f.anyloc || r.location_ok !== false) && (!S.f.intl || r.intl) && fC.includes(CTYPE[r.company_type || "unknown"]) &&
     (!S.f.focus || r.focus) &&
     (!q || `${r.title} ${r.company} ${r.location}`.toLowerCase().includes(q)));
-  if (S.f.sort === "new") list.sort((a, b) => (b.posted || b.first_seen) - (a.posted || a.first_seen));
+  if ((S.f.sort || "new") === "new") list.sort((a, b) => (b.posted || b.first_seen || 0) - (a.posted || a.first_seen || 0));
   return `<div class="page-head"><h2>Startups & more</h2><p>Fresher and entry-level only. ${D.senior_hidden} senior roles hidden, ${D.blocked.length} risky posts blocked (see Safety). Sources: your target companies' careers pages, your job-alert emails (LinkedIn, Naukri, Internshala…), remote boards and public job pages.</p></div>
     <div class="filters">
       <div class="frow"><input class="search" id="q" placeholder="Search title, company, city…" value="${esc(S.f.q || "")}">
-        <select class="sel" data-change="sortset"><option value="best">Best match</option><option value="new" ${S.f.sort === "new" ? "selected" : ""}>Newest</option></select>
+        <select class="sel" data-change="sortset"><option value="new">Newest</option><option value="best" ${S.f.sort === "best" ? "selected" : ""}>Best match</option></select>
         <button class="mini ${S.f.anyloc ? "on" : ""}" data-act="anyloc">Any location</button>
         <button class="mini ${S.f.intl ? "on" : ""}" data-act="intl" title="Remote jobs at international companies">International only</button>
         <button class="mini ${S.f.focus ? "on" : ""}" data-act="focus" title="Machine learning, generative AI / LLM and computer vision roles">ML · GenAI · CV only</button>
@@ -806,12 +806,14 @@ function groupDupes(list) {                        // same company + title in se
   }
   return [...m.values()];
 }
+// "New" = Career Hub found it in the last 48 h, and (if the site gives a date) it was posted in the last 7 days
+const isNew = (j) => j.first_seen && Date.now() / 1000 - j.first_seen < 48 * 3600 && (!j.posted || Date.now() / 1000 - j.posted < 7 * 86400);
 function jobRow(j) {
   const s = st("role:" + j.id);
   return `<div class="jrow" data-act="job" data-id="${esc(j.id)}" role="button" tabindex="0">
     <div><div class="co">${esc(j.company)}${s ? ` · <span class="tA">${esc(s)}</span>` : ""}</div>
       <div class="t">${esc(j.title)}</div>
-      <div class="meta"><span class="tag ${FIT_CLS[j.fresher_fit]}">${esc(FITS[j.fresher_fit])}</span>
+      <div class="meta">${isNew(j) ? '<span class="tag bA">🆕 New</span>' : ""}<span class="tag ${FIT_CLS[j.fresher_fit]}">${esc(FITS[j.fresher_fit])}</span>
         <span class="tag who">${esc(j.family)}</span>
         ${(j.specialties || []).filter((x) => x.toLowerCase() !== j.family.toLowerCase()).slice(0, 2).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}
         <span class="tag">${esc(j.cities.slice(0, 2).join(", "))}${j.cities.length > 2 ? ` +${j.cities.length - 2}` : ""}</span>
@@ -840,7 +842,7 @@ function careerBig() {
     (!S.f.bco || j.company === S.f.bco) &&
     (!q || `${j.title} ${j.company} ${j.location} ${j.family} ${(j.specialties || []).join(" ")}`.toLowerCase().includes(q)));
   const Lr = C.learn || {};
-  const sort = S.f.bsort || ((Lr.reactions || 0) >= 10 ? "fy" : "match");
+  const sort = S.f.bsort || "new";
   const fitRank = {fits: 0, stretch: 1, check: 2, "too senior": 3};
   list.sort(sort === "fy" ? (a, b) => ((b.fy ?? 50) - (a.fy ?? 50)) || ((b.match ?? -1) - (a.match ?? -1)) || a.company_rank - b.company_rank
     : sort === "new" ? (a, b) => (b.posted || b.first_seen) - (a.posted || a.first_seen)
@@ -849,7 +851,12 @@ function careerBig() {
   const rows = groupDupes(list);
   const more = S.f.bmore || {};
   const links = C.links || [];
-  const sections = TIERS.map((t) => {
+  const fresh = rows.filter(isNew).sort((a, b) => b.first_seen - a.first_seen);
+  const nNew = more.__new ? fresh.length : Math.min(fresh.length, 20);
+  const newSection = fresh.length ? `<div class="tier"><h3>🆕 New in the last 48 hours</h3><span class="dim small">${fresh.length} roles · ${new Set(fresh.map((j) => j.company)).size} companies · all groups</span></div>
+      <div class="jlist">${fresh.slice(0, nNew).map(jobRow).join("")}</div>
+      ${fresh.length > nNew ? `<p><button class="mini" data-act="bmore" data-t="__new">Show all ${fresh.length} new</button></p>` : ""}` : "";
+  const sections = newSection + TIERS.map((t) => {
     const r = rows.filter((j) => j.company_tier === t);
     const lk = links.filter((l) => l.tier === t);
     const n = more[t] ? r.length : Math.min(r.length, 15);
@@ -863,7 +870,7 @@ function careerBig() {
     ${D.resumes.length ? "" : `<p class="note">Upload your resumes in the <a href="#career/resumes">Resumes</a> tab to see match %, which resume to send, and what to put in it.</p>`}
     <div class="filters">
       <div class="frow"><input class="search" id="bq" placeholder="Search title, company, city, skill…" value="${esc(S.f.bq || "")}">
-        <select class="sel" data-change="bsort"><option value="match">Best match</option><option value="fy" ${sort === "fy" ? "selected" : ""} ${learnOn() ? "" : "disabled"}>For you${learnOn() ? "" : ` (after ${Lr.needs || 3} more 👍/👎)`}</option><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="company" ${sort === "company" ? "selected" : ""}>Company order</option></select></div>
+        <select class="sel" data-change="bsort"><option value="new">Newest</option><option value="match" ${sort === "match" ? "selected" : ""}>Best match</option><option value="fy" ${sort === "fy" ? "selected" : ""} ${learnOn() ? "" : "disabled"}>For you${learnOn() ? "" : ` (after ${Lr.needs || 3} more 👍/👎)`}</option><option value="company" ${sort === "company" ? "selected" : ""}>Company order</option></select></div>
       <div class="frow" data-all='${esc(JSON.stringify(GROUPS))}'><span class="lab">Role</span>${chips(GROUPS, fG, "bgrp")}</div>
       <div class="frow" data-all='${esc(JSON.stringify(Object.values(FITS)))}'><span class="lab">Level</span>${chips(Object.values(FITS), fF, "bfit")}</div>
       <div class="frow" data-all='${esc(JSON.stringify(WHERE))}'><span class="lab">Where</span>${chips(WHERE, fW, "bwhere")}
@@ -1070,6 +1077,7 @@ async function load(fresh) {
   if (D.careers && D.careers.updated !== S._cupd) { S._cupd = D.careers.updated; for (const k in JOBS) delete JOBS[k]; }   // new job data: forget opened details
   D.tracker.items = D.tracker.items || {};
   if (S._user !== D.user.id) { S._user = D.user.id; S.f = store.get("f:" + D.user.id, {}); }   // filters are per profile
+  if (!S.f.newfirst) { S.f.newfirst = 1; S.f.bsort = "new"; S.f.sort = "new"; store.set("f:" + D.user.id, S.f); }   // Dec 17: newest first by default
   applyProfile();
   readHash();
   $("#who").innerHTML = `for ${esc(D.profile.first_name)} · <a href="/logout" class="faint">switch profile</a>`;

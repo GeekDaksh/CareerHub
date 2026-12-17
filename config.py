@@ -259,7 +259,9 @@ LEVEL = {
 
 # ============================ RUN LIMITS (free tiers) ============================
 GIG_AI_NOTES_PER_RUN = 15      # AI summaries + proposal drafts for the best new gigs per run
-ROLE_SEARCHES_PER_RUN = 16     # public job-page searches per role-radar run (rotates through roles × sites × cities)
+ROLE_SEARCHES_PER_RUN = 40     # public job-page searches per role-radar run (rotates through roles × sites × cities × level words); 16 → 40 on Dec 17
+ROLE_SEARCH_LEVELS = ["entry level", "internship", "fresher"]   # LinkedIn pages say 'Entry level' / 'Internship', rarely 'fresher'
+ROLE_ALERT_DAYS = 7            # read job-alert emails from the last N days, from all of Gmail (not only the inbox)
 ROLE_ALERT_EMAILS_PER_RUN = 25 # job-alert emails read per run (LinkedIn, Naukri, Internshala, ...)
 ROLE_MAX_AGE_DAYS = 21
 DIGEST_TOP_GIGS = 7

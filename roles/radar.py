@@ -55,7 +55,7 @@ JOB_LINK = {
 SEARCH_SITES = [("LinkedIn", "linkedin.com/jobs/view"), ("Naukri", "naukri.com/job-listings"),
                 ("Internshala", "internshala.com"), ("Wellfound", "wellfound.com/jobs"),
                 ("Instahyre", "instahyre.com"), ("Cutshort", "cutshort.io/job")]
-SEARCH_BUDGET = float(os.environ.get("ROLE_SEARCH_BUDGET_SECONDS", "240"))
+SEARCH_BUDGET = float(os.environ.get("ROLE_SEARCH_BUDGET_SECONDS", "480"))
 BOARD_SOURCES = {"RemoteOK", "Himalayas", "Jobicy", "Remotive", "We Work Remotely", "Working Nomads",
                  "HN Who is hiring", "Remote-first companies"}
 
@@ -241,9 +241,10 @@ def from_alerts(state, health):
     try:
         M = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=30)   # never wait forever on the mail server
         M.login(user, pw)
-        M.select("INBOX", readonly=True)
+        # all of Gmail, not only the inbox: Gmail tabs, filters and archiving often move alerts out of it
+        M.select('"[Gmail]/All Mail"', readonly=True)
         froms = " OR ".join(f"from:{d}" for d in ALERT_SENDERS)
-        typ, data = M.uid("search", None, "X-GM-RAW", f'"newer_than:4d ({froms})"')
+        typ, data = M.uid("search", None, "X-GM-RAW", f'"newer_than:{C.ROLE_ALERT_DAYS}d ({froms})"')
         uids = (data[0] or b"").split()[-C.ROLE_ALERT_EMAILS_PER_RUN * 2:]
         for uid in reversed(uids):
             if n_mail >= C.ROLE_ALERT_EMAILS_PER_RUN:
@@ -266,7 +267,8 @@ def from_alerts(state, health):
             done.add(mid)
             n_mail += 1
         M.logout()
-        health["Job-alert emails"] = {"ok": True, "count": len(out), "emails": n_mail, "at": NOW}
+        health["Job-alert emails"] = {"ok": True, "count": len(out), "emails": n_mail, "found": len(uids), "at": NOW}
+        print(f"  alert emails found in Gmail (last {C.ROLE_ALERT_DAYS} days): {len(uids)} · read this run: {n_mail}")
     except Exception as e:
         health["Job-alert emails"] = {"ok": False, "count": 0, "at": NOW, "error": str(e)[:200]}
     state["alert_ids"] = list(done)[-500:]
@@ -305,9 +307,10 @@ def search_queries(s):
     order = [r for r in s["roles"] if r in C.ROLE_FOCUS] + [r for r in s["roles"] if r not in C.ROLE_FOCUS]
     for role in order:
         for phrase in [C.ROLE_QUERY[role]] + C.ROLE_QUERY_EXTRA.get(role, []):
-            for name, site in SEARCH_SITES:
-                for loc in locs or ["India"]:
-                    qs.append((name, f'site:{site} "{phrase}" {loc} fresher'))
+            for lvl in C.ROLE_SEARCH_LEVELS:
+                for name, site in SEARCH_SITES:
+                    for loc in locs or ["India"]:
+                        qs.append((name, f'site:{site} "{phrase}" {loc} {lvl}'))
     return qs
 
 

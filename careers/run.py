@@ -45,7 +45,7 @@ def save(path, obj):
     os.replace(tmp, path)
 
 
-WORKDAY_PER_RUN = int(os.environ.get("CAREERS_WORKDAY_PER_RUN", "6"))   # 4 runs/day x 6 = every Workday site ~daily
+WORKDAY_PER_RUN = int(os.environ.get("CAREERS_WORKDAY_PER_RUN", "12"))  # 6 → 12 on Dec 17 (more Workday sites)
 
 
 def order(companies, health):

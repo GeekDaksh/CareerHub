@@ -28,9 +28,9 @@ BOARDS = [("lever", "jobs.lever.co"), ("ashby", "jobs.ashbyhq.com"), ("greenhous
 WHERE = ["India", "remote"]
 WHERE_ABROAD = ['"visa sponsorship"', '"relocation"']   # extra places, only for config.ABROAD_OWNERS
 LEVEL_WORDS = ["intern", "new grad", "junior", "entry level", "fresher"]   # entry-level only (Daksh, Dec 2026)
-SEARCHES_PER_RUN = int(os.environ.get("BOARD_SEARCHES_PER_RUN", "24"))
-BOARDS_PER_RUN = int(os.environ.get("BOARDS_PER_RUN", "25"))
-SEARCH_SECONDS = float(os.environ.get("BOARD_SEARCH_SECONDS", "150"))
+SEARCHES_PER_RUN = int(os.environ.get("BOARD_SEARCHES_PER_RUN", "40"))     # 24 → 40 on Dec 17 (wider search)
+BOARDS_PER_RUN = int(os.environ.get("BOARDS_PER_RUN", "60"))               # 25 → 60: found boards are read faster
+SEARCH_SECONDS = float(os.environ.get("BOARD_SEARCH_SECONDS", "240"))
 FORGET_AFTER_D = 30           # a board no search has found for this long is dropped
 DEAD_SIGNS = ("404", "over 25 MB")  # a found board answering like this is parked for FORGET_AFTER_D days
 

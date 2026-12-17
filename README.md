@@ -56,6 +56,15 @@ From then on it runs, refreshes and redeploys by itself.
 - **Dead boards parked.** A job board found by search that answers "not found" (or is a huge aggregator) is set aside for 30 days, so it stops using a read slot every run.
 - **Apply with Claude.** This button on a job adds it to the apply queue (Applications tab). Fill in "Your application answers" once. Then ask Claude "apply to my Career Hub queue". Claude, through the Chrome extension, fills each form from those answers and the named resume. It stops before submitting, and **you review and press Submit**. It never types passwords and leaves personal questions (gender, disability, etc.) to you.
 
+## Newest first and a wider search (17 Dec 2026)
+
+- **Newest first** is the default in Big companies and Startups & more. A **🆕 New in the last 48 hours** section sits on top of Big companies (found in the last 48 h, and posted in the last 7 days when the site gives a date).
+- **LinkedIn, the allowed way.** LinkedIn's own site can't be read automatically (its terms and robots.txt forbid it). Career Hub widens through:
+  - your **LinkedIn / Naukri / Internshala job-alert emails**, now read from all of Gmail for the last 7 days, not just the inbox;
+  - **public LinkedIn job pages found by web search**: 40 searches a run instead of 16, using "entry level" and "internship" as well as "fresher".
+- **24 more large employers on Workday** with India tech / R&D centres, each checked before adding: Novartis, AstraZeneca, Amgen, GSK, Sanofi, MSD, J&J, Pfizer, Medtronic, Abbott, Thermo Fisher, Danaher, IQVIA, GE HealthCare, Philips, Roche, KLA, Target, S&P Global, Gartner, Caterpillar, Shell, Wells Fargo, BlackRock, State Street. 12 Workday sites are read per run (was 6).
+- **Startup job boards:** 40 searches a run (was 24), and 60 found boards read per run (was 25).
+
 ## International, Indian companies and researched startups (11 Dec 2026)
 
 - **Jobs abroad** (Europe, Asia, Australia / NZ, Middle East): each one gets a tag from its own text: **sponsors visa**, **relocation help** or **visa not stated**. Roles that say they can't sponsor, or that need existing work rights there, are hidden. Only Daksh's profile sees jobs abroad (`ABROAD_*` in `config.py`). The Americas are left out.

@@ -86,8 +86,11 @@ from common import settings as SET
 s = SET.load(D)
 qs = RR.search_queries(s)
 n_phr = 1 + len(RR.C.ROLE_QUERY_EXTRA.get("Data Scientist", []))
-chk(all(('"Data Scientist"' in q or '"Data Science Intern"' in q) and "Pune" in q for _, q in qs) and len(qs) == 6 * n_phr,
-    f"search follows Settings ({len(qs)} queries: 6 sites x {n_phr} phrases)")
+n_lvl = len(RR.C.ROLE_SEARCH_LEVELS)
+chk(all(('"Data Scientist"' in q or '"Data Science Intern"' in q) and "Pune" in q for _, q in qs) and len(qs) == 6 * n_phr * n_lvl,
+    f"search follows Settings ({len(qs)} queries: 6 sites x {n_phr} phrases x {n_lvl} level words)")
+chk(any(q.endswith("entry level") for _, q in qs) and any(q.endswith("internship") for _, q in qs),
+    "searches use the words LinkedIn pages carry ('entry level', 'internship'), not only 'fresher'")
 chk(SET.location_ok("Bengaluru, India", s) is False and SET.location_ok("Pune", s), "location filter follows Settings")
 
 # ---------------- server
