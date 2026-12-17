@@ -34,7 +34,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.skip != '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60     # wider search (Dec 17): ~40 min a run
     env:
       DATA_DIR: data
       PYTHONUNBUFFERED: "1"      # show each source's result live in the run log
