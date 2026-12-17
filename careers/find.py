@@ -115,9 +115,28 @@ def check_links():
             print(f"LINK|{name}|ERR|{type(e).__name__}", flush=True)
 
 
+def check_workday():
+    """Does each Workday site in candidates.WORKDAY answer a 1-job search (robots.txt read first)?"""
+    for name, tier, tenant, wd, site, _ in CA.WORKDAY:
+        api = f"https://{tenant}.{wd}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs"
+        ok, why = S.robots_allowed(api)
+        if not ok:
+            print(f"WD|{name}|ROBOTS|{why}", flush=True)
+            continue
+        try:
+            d = S.cpost(api, {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": "India"})
+            posts = d.get("jobPostings") or []
+            india = sum(bool(S.INDIA.search(str(x.get("locationsText")))) for x in posts)
+            print(f"WD|{name}|OK|total {d.get('total')}|india-in-first-20 {india}", flush=True)
+        except Exception as e:
+            print(f"WD|{name}|ERR|{str(e)[:80]}", flush=True)
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "links":
         return check_links()
+    if len(sys.argv) > 1 and sys.argv[1] == "workday":
+        return check_workday()
     shard, shards = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     mine = [c for i, c in enumerate(CA.CANDIDATES) if i % shards == shard]
     t0, hits = time.time(), 0

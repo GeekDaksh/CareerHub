@@ -167,3 +167,44 @@ LINKS = [
     ("International", "ASML (Eindhoven)", "https://www.asml.com/en/careers/find-your-job", ""),
     ("International", "TII (Abu Dhabi)", "https://careers.tii.ae/us/en", "AI / ML"),
 ]
+
+
+# ---- Workday careers sites of large employers with India tech / R&D centres (Dec 17 2026): pharma & bio (fits
+# bioinformatics), chips, banks and retail tech. (name, tier, tenant, wd, site, sector). careers/find.py "workday"
+# checks each one answers (and robots.txt allows it) before it goes into the registry.
+WORKDAY = [
+    ("Novartis", "Big tech", "novartis", "wd3", "Novartis_Careers", "Bio / health AI"),
+    ("AstraZeneca", "Big tech", "astrazeneca", "wd3", "Careers", "Bio / health AI"),
+    ("Amgen", "Big tech", "amgen", "wd1", "Careers", "Bio / health AI"),
+    ("Eli Lilly", "Big tech", "lilly", "wd5", "LLY", "Bio / health AI"),
+    ("GSK", "Big tech", "gsk", "wd5", "GSKCareers", "Bio / health AI"),
+    ("Sanofi", "Big tech", "sanofi", "wd3", "SanofiCareers", "Bio / health AI"),
+    ("MSD (Merck)", "Big tech", "msd", "wd5", "SearchJobs", "Bio / health AI"),
+    ("Roche", "Big tech", "roche", "wd3", "roche-ext", "Bio / health AI"),
+    ("Johnson & Johnson", "Big tech", "jj", "wd5", "JJ", "Bio / health AI"),
+    ("Pfizer", "Big tech", "pfizer", "wd1", "PfizerCareers", "Bio / health AI"),
+    ("Medtronic", "Big tech", "medtronic", "wd1", "MedtronicCareers", "Bio / health AI"),
+    ("Abbott", "Big tech", "abbott", "wd5", "abbottcareers", "Bio / health AI"),
+    ("Thermo Fisher", "Big tech", "thermofisher", "wd5", "ThermoFisherCareers", "Bio / health AI"),
+    ("Danaher", "Big tech", "danaher", "wd1", "DanaherJobs", "Bio / health AI"),
+    ("IQVIA", "Big tech", "iqvia", "wd1", "IQVIA", "Bio / health AI"),
+    ("GE HealthCare", "Big tech", "gehc", "wd5", "GEHC_ExternalSite", "Bio / health AI"),
+    ("Philips", "Big tech", "philips", "wd3", "jobs-and-careers", "Bio / health AI"),
+    ("AMD", "Big tech", "amd", "wd1", "External", ""),
+    ("NXP", "Big tech", "nxp", "wd3", "careers", ""),
+    ("KLA", "Big tech", "kla", "wd1", "Search", ""),
+    ("Dell", "Big tech", "dell", "wd1", "External", ""),
+    ("Walmart Global Tech", "Big tech", "walmart", "wd5", "WalmartExternal", ""),
+    ("Target", "Big tech", "target", "wd5", "targetcareers", ""),
+    ("Comcast", "Big tech", "comcast", "wd5", "Comcast_Careers", ""),
+    ("Thomson Reuters", "Big tech", "thomsonreuters", "wd5", "External_Career_Site", ""),
+    ("S&P Global", "Finance & payments", "spgi", "wd5", "SPGI_Careers", ""),
+    ("Gartner", "Big tech", "gartner", "wd5", "EXT", ""),
+    ("Honeywell", "Big tech", "honeywell", "wd5", "Honeywell", ""),
+    ("Caterpillar", "Big tech", "cat", "wd5", "CaterpillarCareers", ""),
+    ("Shell", "Big tech", "shell", "wd3", "ShellCareers", ""),
+    ("Wells Fargo", "Finance & payments", "wf", "wd1", "WellsFargoJobs", ""),
+    ("BlackRock", "Finance & payments", "blackrock", "wd1", "BlackRock_Professional", ""),
+    ("State Street", "Finance & payments", "statestreet", "wd1", "Global", ""),
+    ("Accenture", "Indian IT services", "accenture", "wd103", "AccentureCareers", ""),
+]
