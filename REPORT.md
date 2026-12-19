@@ -223,5 +223,27 @@ Daksh has four buttons: **Report scam**, **Not a scam**, **It's senior** and **I
 
 **Tests.** 16 files, all pass. The new `tests/test_international.py` has 22 checks.
 
+## 9h. Experience read from the description (2026-12-19)
+**Problem (reported by Daksh):** roles whose description clearly states years of experience were shown as entry-level.
+
+**Cause.** When a post listed several year requirements, the **smallest** one was kept. For example, "5 years of software development … and 1 year of design" was read as "1+ years → entry-level". Also:
+- a title word ("Engineer I", "Junior", "Associate") beat the years in the description;
+- "8 plus years", "minimum 8-year", numbers in words and bullet-style "4+ years designing…" were not read;
+- a mis-split heading (the word "requirements" mid-sentence) hid the real qualifications.
+
+**Fix** (`common/levels.required_years`, `careers/classify.level`):
+- the **largest** stated requirement wins; ranges count by their lower end;
+- years asked only under "preferred" don't count;
+- internship years count as fine for a fresher; company history ("25+ years of innovation") is ignored;
+- an entry-level title no longer beats the stated years;
+- new strict mapping: 0 years = fits, 1–2 years = stretch (hidden by default), 3–5 = mid, 6+ = senior;
+- "Deputy Manager" counts as mid-level, and an explicit "Sr." beats "Junior" in a mixed title.
+
+**Measured.** I froze 46 real public posts that the old rule showed as entry-level, hand-labelled from each post's required qualifications (`eval/careers/experience.jsonl`, hash-locked, committed before the fix):
+- experienced roles wrongly shown: **39/39 → 1/39** (the one left is a PhD-only role, which the eligibility filter already hides);
+- older 292-case set: mid/senior jobs leaking through **6 → 2**; level accuracy 92.1% → 94.0% (n=266).
+
+**Trade-off, stated honestly.** Of 17 jobs that older labels called fresher-friendly, 5 are now hidden as a stretch, because they require 1+ years (e.g. "1+ years of industry experience") or the Master's + 3 years route. That is the stricter rule asked for. They are one tick away under Level → Stretch.
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

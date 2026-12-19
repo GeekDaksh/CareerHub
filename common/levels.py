@@ -54,20 +54,19 @@ def _level(title, desc, opts):
     if re.search(r"\bintern(ship)?\b", t, re.I):
         return "entry"
     if opts.get("entry_words_win") and ENTRY.search(t):
-        return "entry"
+        y, _ = required_years(str(desc or "")[:12000])    # Dec 19: 'Junior Data Engineer' asking 3+ years is not entry
+        return "senior" if y is not None and y > opts.get("max_years_entry", 0) else "entry"
     if senior_hit(t, opts):
         return "senior"
     if ENTRY.search(t):
         return "entry"
-    d = str(desc or "")[:4000]
-    if re.search(r"\b0\s*(?:[-–]|to)\s*[12]\s*(?:years|yrs)|\bfreshers?\b|\bno experience required\b|\bentry[- ]level\b", d, re.I):
+    d = str(desc or "")[:12000]
+    y0, _ = required_years(d)
+    if (y0 is None or y0 == 0) and re.search(r"\b0\s*(?:[-–]|to)\s*[123]\s*(?:years|yrs)|\bfreshers?\b|\bno experience required\b|\bentry[- ]level\b", d, re.I):
         return "entry"
-    yrs = [int(m.group(1)) for m in YEARS.finditer(d)] + [int(m.group(1)) for m in MIN_YEARS.finditer(d)]
-    if opts.get("years_patterns_ext"):
-        yrs += [int(m.group(1)) for rx in YEARS_EXT for m in rx.finditer(d)]
-    yrs = [y for y in yrs if y < 30]
-    if yrs:
-        return "senior" if min(yrs) >= 2 else "entry"
+    y, _ = required_years(d)
+    if y is not None:                          # the largest requirement decides (Dec 19 fix: it was the smallest)
+        return "senior" if y > opts.get("max_years_entry", 0) else "entry"
     if opts.get("senior_from_desc") and SENIOR_DESC.search(d):
         return "senior"
     return "not stated"
@@ -85,6 +84,50 @@ def min_years(desc):
     yrs += [int(m.group(1)) for m in re.finditer(r"\b(\d{1,2})\s*\+?\s*(?:years?|yrs?)\s*(?:of\s+)?(?:\w+\s+){0,4}experience", d, re.I)]
     yrs = [y for y in yrs if y < 30]
     return min(yrs) if yrs else None
+
+
+_NUM = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+        "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15}
+_N = r"(\d{1,2}|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen)"
+# "5+ years of …experience", "8 plus years of experience", "minimum 8-year experience", "1–3 years experience",
+# "two (2) years of experience", "experience: 3-5 years", "at least 4 years in …"  (the number is the LOWER bound)
+_REQ = [
+    re.compile(_N + r"\s*(?:\(\d{1,2}\)\s*)?(?:\+|\s*plus)?\s*(?:(?:[-–]|to)\s*\d{1,2}\s*\+?\s*)?[- ]?(?:years?|yrs?)['’]?"
+               r"\s*(?:of\s+)?(?:[\w/&,()-]+\s+){0,12}?(?:experience|exp\b|work(?:ing)?\b|industry)", re.I),
+    re.compile(r"experience\s*(?:of|:|-|–)?\s*(?:minimum|min\.?|at least)?\s*(?:of\s*)?" + _N + r"\s*\+?\s*(?:(?:[-–]|to)\s*\d{1,2}\s*)?(?:years?|yrs?)", re.I),
+    re.compile(r"(?:minimum|min\.?|at least)\s*(?:of\s*)?" + _N + r"\s*\+?\s*[- ]?(?:years?|yrs?)", re.I),
+    re.compile(r"(?:typically has|requires?|with)\s+" + _N + r"\s*(?:[-–]|to)\s*\d{1,2}\s*(?:years?|yrs?)", re.I),
+    # a range anywhere: "• 2–5 years in DevOps, SRE" (not a contract length)
+    re.compile(r"(\d{1,2})\s*(?:[-–]|to)\s*\d{1,2}\s*(?:years?|yrs?)\b(?!\s+(?:contract|duration|program|programme|tenure|fixed))", re.I),
+    # bullet style without the word 'experience': "- 4+ years designing digital products", "3+ yrs building APIs"
+    re.compile(r"(\d{1,2})\s*\+\s*(?:years?|yrs?)\b(?!\s+(?:of\s+)?(?:history|legacy|heritage|innovation|excellence|"
+               r"in business|of operations|old|of age|of service to|serving|of trust|of research at))", re.I),
+]
+_RANGE = re.compile(r"(\d{1,2})\s*(?:[-–]|to)\s*(\d{1,2})\s*(?:years?|yrs?)", re.I)
+
+
+def required_years(desc):
+    """Years of experience the post REQUIRES, read the way a fresher needs it (Dec 19 2026 fix):
+    the LARGEST requirement wins. 'Bachelor's + 5 years of software development, and 1 year of design' needs 5,
+    not 1 (the old rule took the smallest and showed such jobs as entry-level). Ranges count by their lower end
+    ('1-3 years' = 1, '0-2 years' = 0). Numbers in words count ('two years'). Only mentions tied to experience /
+    work count, so 'over the next three years' does not. → (years or None, the matching text)."""
+    d = str(desc or "")[:12000]
+    best, ev = None, ""
+    for rx in _REQ:
+        for m in rx.finditer(d):
+            g = m.group(1).lower()
+            y = _NUM.get(g, None) if not g.isdigit() else int(g)
+            rg = _RANGE.search(m.group(0))
+            if rg:                       # a range counts by its lower end ('6 - 5 years' typo → 5)
+                y = min(int(rg.group(1)), int(rg.group(2)))
+            if y is None or y >= 20:
+                continue
+            if re.search(r"(?<!non-)(?<!non )\bintern(ship)?s?\b", m.group(0) + d[m.end():m.end() + 45], re.I):
+                continue                 # '2+ years of internship or relevant work': internships count, fine for a fresher
+            if best is None or y > best:
+                best, ev = y, m.group(0)[:80]
+    return best, ev
 
 
 def allowed(lvl):

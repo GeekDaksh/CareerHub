@@ -248,6 +248,7 @@ SHIELD = {
     "weak_signal_combo": 0,         # block when at least N weak warning signs appear together (0 = off)
 }
 LEVEL = {
+    "max_years_entry": 0,          # Dec 19: a post that REQUIRES more years than this is hidden (1+ years = not fresher)
     "entry_words_win": True,       # 'Junior Art Director', 'Graduate role': clear entry words in the title beat senior words
     "staff_needs_role": False,      # 'Warehouse Staff' is not 'Staff Engineer'
     "assistant_not_senior": False,  # 'Assistant Manager', 'Executive Assistant to the Chief…' are not senior roles

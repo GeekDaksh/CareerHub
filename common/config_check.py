@@ -8,7 +8,7 @@ REQUIRED = {"PROFILE": dict, "SECTOR_CATALOG": dict, "CITY_OPTIONS": list, "ROLE
             "SHIELD": dict, "LEVEL": dict, "FX_TO_INR": dict, "MONTHLY_GOAL_INR": tuple, "REMOTE_COMPANIES": list}
 SHIELD_KEYS = {"word_boundaries": bool, "normalize_text": bool, "negation_guard": bool, "chat_contact_only": bool, "wfh_money_rules": bool,
                "money_transfer_rules": bool, "personal_email_cv": bool, "weak_signal_combo": int}
-LEVEL_KEYS = {"entry_words_win": bool, "staff_needs_role": bool, "assistant_not_senior": bool, "years_patterns_ext": bool, "senior_words_ext": bool, "senior_from_desc": bool, "hide_not_stated": bool}
+LEVEL_KEYS = {"entry_words_win": bool, "staff_needs_role": bool, "assistant_not_senior": bool, "years_patterns_ext": bool, "senior_words_ext": bool, "senior_from_desc": bool, "hide_not_stated": bool, "max_years_entry": int}
 SETTINGS_KEYS = {"main_sectors", "other_sectors", "locations", "roles", "gig_types"}
 
 

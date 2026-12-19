@@ -155,16 +155,27 @@ NEW_GRAD = re.compile(r"\b(new grad\w*|graduate|university|campus|fresher|freshe
                       r"associate engineer|junior|jr\.?|level 1|sde[- ]?(i|1)\b|engineer i\b|engineer 1\b|"
                       r"scientist i\b|developer i\b)", re.I)
 MID = re.compile(r"\b(ii|2|iii|3|mid[- ]level|intermediate|smts|mts)\b", re.I)
-SENIOR = re.compile(r"\b(senior|sr\.?|staff|principal|lead|manager|director|head|architect|distinguished|fellow|vp|"
+SENIOR = re.compile(r"\b(senior|sr\.?|staff|principal|principle|lead|manager|director|head|architect|distinguished|fellow|vp|"
                     r"iv|4|5)\b", re.I)
 
 
 NOT_LEVEL_MANAGER = re.compile(r"\b(product|program|project|account|customer success|technical program|partner|"
-                               r"collections|category|deputy|assistant|asst\.?)\s+manager\b", re.I)
+                               r"collections|category|assistant|asst\.?)\s+manager\b", re.I)   # 'Deputy Manager' is mid-level in India
 STUDENT = re.compile(r"\b(student researcher|student)\b", re.I)
 POSTDOC = re.compile(r"\bpost-?doc\w*\b|\bpost-doctoral\b", re.I)
 SENIOR_MTS = re.compile(r"\b(smts|lmts|pmts|dmts)\b", re.I)
 RANGE_YEARS = re.compile(r"\b(\d{1,2})\s*(?:[-–]|to)\s*\d{1,2}\s*\+?\s*(?:years?|yrs?)\b", re.I)
+
+
+def _by_years(yrs, ev):
+    """Required years → level, strict for a fresher (Dec 19): 0 fits, 1–2 is a stretch, 3–5 mid, 6+ senior."""
+    if yrs <= 0:
+        return "New grad / entry", "medium", ev
+    if yrs <= 2:
+        return "Early career (1–3 yrs)", "medium", ev
+    if yrs <= 5:
+        return "Mid", "medium", ev
+    return "Senior+", "medium", ev
 
 
 def level(title, desc, kind_hint="", o=None):
@@ -181,35 +192,31 @@ def level(title, desc, kind_hint="", o=None):
         return "Senior+", "high", f"title level '{SENIOR_MTS.search(t).group(0)}'"
     if o["manager_not_level"]:
         t = NOT_LEVEL_MANAGER.sub(lambda m: m.group(0).replace("anager", "anagr"), t)   # 'Product Manager' is a job, not a level
+    if STUDENT.search(t) and re.search(r"\bstudent researcher\b|\bstudent (?:intern|programme|program)\b", t, re.I):
+        return "Intern", "high", "title says student researcher / programme"
     if INTERN.search(t) or kind_hint == "internship":
         return "Intern", "high", "title says intern" if INTERN.search(t) else "the site marks it as an internship"
     if kind_hint == "graduate":
         return "New grad / entry", "high", "the site marks it as a university / graduate job"
+    if re.search(r"\b(senior|sr\.)\s", t, re.I):     # 'Sr. Engineer / … Junior Planner': the explicit Senior wins
+        return "Senior+", "high", f"title says '{re.search(r'(senior|sr\.)', t, re.I).group(0)}'"
     if SENIOR.search(t) and not NEW_GRAD.search(t):
         return "Senior+", "high", f"title says '{SENIOR.search(t).group(0)}'"
+    from careers.match import sections          # Dec 19: read years from everything except the 'preferred' part
+    parts, has_req = sections(desc)
+    desc_req = parts["req"] + "\n" + parts["other"] if has_req else desc
+    if NEW_GRAD.search(t) and o.get("years_beat_entry_title", True):   # 'Data Engineer I' asking 2+ years isn't entry
+        ry, rev = levels.required_years(desc_req)
+        if ry is not None and ry >= 1:
+            return _by_years(ry, f"title says '{NEW_GRAD.search(t).group(0)}' but the description asks for {ry}+ years ('{rev.strip()}')")
     if NEW_GRAD.search(t):
         return "New grad / entry", "high", f"title says '{NEW_GRAD.search(t).group(0)}'"
     if o["title_level_first"] and MID.search(t):
         return "Mid", "high", f"title level '{MID.search(t).group(0)}'"
-    if o["years_required_only"]:
-        from careers.match import sections       # 'preferred: 1+ years of X' must not make a 2+ years job entry-level
-        parts, has_req = sections(desc)
-        if has_req:
-            desc = parts["req"]
-    yrs = levels.min_years(desc)
-    if o["year_ranges"]:
-        r = [int(m.group(1)) for m in RANGE_YEARS.finditer(str(desc or "")[:6000])]
-        r = [y for y in r if y < 30]
-        if r:
-            yrs = min(r + ([yrs] if yrs is not None else []))
+    desc = desc_req                              # 'preferred: 1+ years of X' is not a requirement
+    yrs, rev = levels.required_years(desc)
     if yrs is not None:
-        if yrs <= 1:
-            return "New grad / entry", "medium", f"description asks for {yrs}+ years"
-        if yrs == 2:
-            return "Early career (1–3 yrs)", "medium", f"description asks for {yrs}+ years"
-        if yrs <= 5:
-            return "Mid", "medium", f"description asks for {yrs}+ years"
-        return "Senior+", "medium", f"description asks for {yrs}+ years"
+        return _by_years(yrs, f"description asks for {yrs}+ years ('{rev.strip()}')")
     if MID.search(t):
         return "Mid", "medium", f"title level '{MID.search(t).group(0)}'"
     lv = levels.level(t, desc)
