@@ -61,6 +61,10 @@ jobs:
         id: learn
         run: python -m common.feedback learn
         continue-on-error: true
+      - name: Read job levels with AI first (the free AI quota is shared; job levels matter most)
+        id: levels
+        run: python -m careers.llm_level
+        continue-on-error: true
       - name: Find gigs
         run: python -m gigs.radar
       - name: Find entry-level jobs (alerts, careers pages, boards, job pages)
@@ -87,6 +91,7 @@ jobs:
         run: |
           bad=""
           [ "${{ steps.learn.outcome }}" = "failure" ] && bad="$bad feedback-learning"
+          [ "${{ steps.levels.outcome }}" = "failure" ] && bad="$bad ai-levels"
           [ "${{ steps.roles.outcome }}" = "failure" ] && bad="$bad entry-level-jobs"
           [ "${{ steps.careers.outcome }}" = "failure" ] && bad="$bad big-company-careers"
           [ "${{ steps.email.outcome }}" = "failure" ] && bad="$bad morning-email"

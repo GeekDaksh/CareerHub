@@ -18,8 +18,8 @@ import re
 import config as CFG
 from common import llm
 
-BATCH = 8
-EXCERPT = 1400
+BATCH = 20      # posts per AI request (the free tier limits requests, not size): 8 → 20 on Dec 21
+EXCERPT = 900
 KEYS = re.compile(r"experienc|expertise|track record|proven|seasoned|background in|years?|yrs|graduat|fresher|entry[- ]level|"
                   r"new grad|junior|mentor|you have|you've|you bring|what you bring|qualif|requirement|must have|we're looking for",
                   re.I)
@@ -158,3 +158,20 @@ def _set(j, lv, fresher_fit, stats):
     level, conf, ev = lv
     j.update(level=level, level_conf=conf, level_evidence=ev, fresher_fit=fresher_fit(level), level_by="ai")
     stats["changed"] += 1
+
+
+def main():
+    """Own step at the START of each radar run (Dec 21): the free AI quota is shared with the gig and role searches,
+    which used it up before the careers step got its turn. Reads the stored jobs, places 'not stated' ones, saves the
+    cache; the careers step then reuses it.   python -m careers.llm_level"""
+    from careers.run import DIR as d, load
+    doc = load(os.path.join(d, "official.json"), {})
+    jobs = [j for j in doc.get("jobs", []) if j.get("visible")]
+    st = apply(jobs, os.path.join(d, "ai_levels.json"))
+    print(f"::notice title=AI level reader (first step)::{st['changed']} 'not stated' posts placed · {st['asked']} read · "
+          f"{st['cached']} from cache · {st['thrown_away']} thrown away by the quote check · "
+          f"{len(candidates(jobs)) - st['changed']} still waiting")
+
+
+if __name__ == "__main__":
+    main()
