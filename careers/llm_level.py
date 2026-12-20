@@ -124,6 +124,8 @@ def apply(jobs, cache_path, max_posts=None, ask=None, log=print):
     todo = []
     for j in candidates(jobs):
         hit = cache.get(j["id"])
+        if hit and not hit.get("a") and hit.get("why") in ("no answer", "quote not in the post", "") and hit.get("tries", 1) < 2:
+            hit = None                           # one retry for a thrown-away answer (models vary run to run)
         if hit and hit.get("h") == text_key(j):
             stats["cached"] += 1
             if hit.get("a"):
@@ -142,8 +144,11 @@ def apply(jobs, cache_path, max_posts=None, ask=None, log=print):
             continue
         for j in batch:
             stats["asked"] += 1
-            a, why = checked(answers.get(j["id"]) or {}, j.get("desc"))
-            cache[j["id"]] = {"h": text_key(j), "a": a, "why": why}
+            if j["id"] not in answers:           # the request failed or skipped this post: try again next run (don't cache)
+                stats["no_answer"] = stats.get("no_answer", 0) + 1
+                continue
+            a, why = checked(answers[j["id"]], j.get("desc"))
+            cache[j["id"]] = {"h": text_key(j), "a": a, "why": why, "tries": (cache.get(j["id"]) or {}).get("tries", 0) + 1}
             if a:
                 stats["kept"] += 1
                 _set(j, as_level(a), FRESHER_FIT, stats)

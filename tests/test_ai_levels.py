@@ -48,7 +48,13 @@ calls.clear()
 for j in jobs[:3]:
     j["fresher_fit"] = "check"
 st2 = LL.apply(jobs, cache, max_posts=50, ask=fake)
-chk(not calls and st2["cached"] == 3 and jobs[0]["fresher_fit"] == "stretch", "answers are cached: no second AI call for the same text")
+chk(len(calls) == 1 and "id=\"a\"" not in calls[0] and "id=\"c\"" in calls[0] and jobs[0]["fresher_fit"] == "stretch",
+    "good answers are cached; only the thrown-away one is asked again (once)")
+calls.clear()
+for j in jobs[:3]:
+    j["fresher_fit"] = "check"
+LL.apply(jobs, cache, max_posts=50, ask=fake)
+chk(not calls, "after its one retry, nothing is sent again for the same text")
 jobs[0]["desc"] = D1 + " Changed."
 jobs[0]["fresher_fit"] = "check"
 LL.apply(jobs, cache, max_posts=50, ask=fake)
@@ -59,6 +65,19 @@ a, _ = LL.checked({"years": 3, "fresher_ok": False, "quote": "3+ years of experi
 chk(a and LL.as_level(a)[0] == "Mid", "3 years → mid (hidden)")
 chk(LL.excerpt("x " * 2000 + "5+ years of experience required " + "y " * 2000).count("5+ years") == 1 and len(LL.excerpt("z " * 5000)) <= LL.EXCERPT,
     "only the requirement-like part of a long post is sent, capped")
+
+# a failed request is not cached: the post is read again next run
+jobs2 = [{"id": "z", "title": "ML Engineer", "desc": D1, "fresher_fit": "check", "family": "ML Engineer", "visible": True}]
+c2 = os.path.join(tempfile.mkdtemp(), "ai.json")
+LL.apply(jobs2, c2, max_posts=50, ask=lambda p, temperature=0.0: [])
+import json as _j
+chk("z" not in _j.load(open(c2)), "a failed AI request isn't cached (the post is tried again next run)")
+calls.clear()
+jobs2[0]["fresher_fit"] = "check"
+LL.apply(jobs2, c2, max_posts=50, ask=lambda p, temperature=0.0: [{"id": "z", "years": None, "fresher_ok": False, "quote": "nope not there"}])
+LL.apply(jobs2, c2, max_posts=50, ask=lambda p, temperature=0.0: [{"id": "z", "years": None, "fresher_ok": False,
+                                                                    "quote": "proven track record of building scalable ML systems"}])
+chk(jobs2[0]["fresher_fit"] == "stretch", "a thrown-away answer gets one more try")
 
 print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAILED'}")
 sys.exit(1 if FAILS else 0)
