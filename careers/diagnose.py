@@ -45,6 +45,16 @@ def main():
     out.append(f"fresher+eligible+≤60d {len(good)} (ML {sum(1 for j in good if j.get('is_ml'))}, intern {sum(1 for j in good if j.get('level') == 'Intern')})")
     out.append(f"by family {dict(C(j['family'] for j in good).most_common(8))}")
     out.append(f"by company {dict(C(j['company'] for j in good).most_common(12))}")
+    # Dec 20: why is the level "not stated"? (counts + anonymous year wording only — no titles, no companies)
+    chk = [j for j in jobs if j.get("fresher_fit") == "check" and age(j) in ("≤30d", "31-60d", "unknown")]
+    ln = C("none" if not (j.get("desc") or "").strip() else "<300" if len(j["desc"]) < 300 else "<1500" if len(j["desc"]) < 1500 else "1500+" for j in chk)
+    out.append(f"NOT-STATED {len(chk)} · description length {dict(ln)} · by site type {dict(C(j.get('ats') for j in chk).most_common(8))}")
+    import re as _re
+    yr = _re.compile(r"[^.\n]{0,50}\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b[^.\n]{0,12}\b(?:years?|yrs?)\b[^.\n]{0,50}", _re.I)
+    withy = [j for j in chk if yr.search(j.get("desc") or "")]
+    out.append(f"NOT-STATED but the text mentions N years: {len(withy)}")
+    for j in withy[:60]:
+        out.append("  YEARS| " + " ".join(yr.search(j["desc"]).group(0).split())[:150])
     ab = [j for j in good if j.get("reach") == "abroad"]
     out.append(f"WHERE (fresher+eligible+≤60d): {dict(C(j.get('reach') for j in good))} · abroad by region {dict(C(j.get('region') for j in ab))}")
     out.append(f"abroad visa tags {dict(C(j.get('visa') for j in ab))} · hidden as 'can't sponsor' (all levels) "
