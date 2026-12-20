@@ -58,17 +58,21 @@ jobs:
         run: python deploy/deploy_space.py --ensure
       - run: python -m common.hfstore pull
       - name: Learn from your feedback (versioned, tested lessons)
+        id: learn
         run: python -m common.feedback learn
         continue-on-error: true
       - name: Find gigs
         run: python -m gigs.radar
       - name: Find entry-level jobs (alerts, careers pages, boards, job pages)
+        id: roles
         run: python -m roles.radar
         continue-on-error: true
       - name: Big companies' own careers sites (FAANG+ first)
+        id: careers
         run: python -m careers.run
         continue-on-error: true
       - name: Morning email
+        id: email
         run: python -m notify.digest
         continue-on-error: true
       - name: Save
@@ -78,3 +82,13 @@ jobs:
           python -m common.hfstore push roles
           python -m common.hfstore push lessons
           python -m common.hfstore push careers
+      - name: Fail loudly if any part crashed (the parts above may fail so the rest still saves; this makes it visible)
+        if: always()
+        run: |
+          bad=""
+          [ "${{ steps.learn.outcome }}" = "failure" ] && bad="$bad feedback-learning"
+          [ "${{ steps.roles.outcome }}" = "failure" ] && bad="$bad entry-level-jobs"
+          [ "${{ steps.careers.outcome }}" = "failure" ] && bad="$bad big-company-careers"
+          [ "${{ steps.email.outcome }}" = "failure" ] && bad="$bad morning-email"
+          if [ -n "$bad" ]; then echo "::error title=Part of the radar crashed::$bad (its data was not updated this run)"; exit 1; fi
+          echo "every part ran"
