@@ -202,8 +202,9 @@ def level(title, desc, kind_hint="", o=None):
         return "Intern", "high", "title says intern" if INTERN.search(t) else "the site marks it as an internship"
     if kind_hint == "graduate":
         return "New grad / entry", "high", "the site marks it as a university / graduate job"
-    if re.search(r"\b(senior|sr\.)\s", t, re.I):     # 'Sr. Engineer / … Junior Planner': the explicit Senior wins
-        return "Senior+", "high", f"title says '{re.search(r'(senior|sr\.)', t, re.I).group(0)}'"
+    sr = re.search(r"\b(senior|sr\.)\s", t, re.I)    # 'Sr. Engineer / … Junior Planner': the explicit Senior wins
+    if sr:
+        return "Senior+", "high", f"title says '{sr.group(1)}'"
     if SENIOR.search(t) and not NEW_GRAD.search(t):
         return "Senior+", "high", f"title says '{SENIOR.search(t).group(0)}'"
     from careers.match import sections          # Dec 19: read years from everything except the 'preferred' part
