@@ -156,7 +156,8 @@ NEW_GRAD = re.compile(r"\b(new grad\w*|graduate|university|campus|fresher|freshe
                       r"scientist i\b|developer i\b)", re.I)
 MID = re.compile(r"\b(ii|2|iii|3|mid[- ]level|intermediate|smts|mts)\b", re.I)
 SENIOR = re.compile(r"\b(senior|sr\.?|staff|principal|principle|lead|manager|director|head|architect|distinguished|fellow|vp|"
-                    r"iv|4|5)\b", re.I)
+                    r"iv|4|5|lmts|smts|pmts|group product manager|am/m)\b", re.I)
+BODY_LEVEL = re.compile(r"\b(?:engineer|scientist|developer|analyst)\s+(ii|iii|iv|2|3)\b(?=\s+(?:to|who|with|will|role|position|on|in|,))", re.I)
 
 
 NOT_LEVEL_MANAGER = re.compile(r"\b(product|program|project|account|customer success|technical program|partner|"
@@ -182,6 +183,9 @@ def level(title, desc, kind_hint="", o=None):
     """→ (label, confidence, evidence). Labels: Intern · New grad / entry · Early career (1–3 yrs) · Mid · Senior+."""
     o = OPTS if o is None else o
     t = title or ""
+    gm = re.search(r"\bgroup product manager\b|(?<!\w)am\s*/\s*m(?!\w)|\b(?:lmts|smts|pmts)\b", t, re.I)
+    if gm:                                      # 'Group Product Manager', 'AM/M - Risk Analytics', Salesforce LMTS / SMTS
+        return "Senior+", "high", f"title says '{gm.group(0)}'"
     if o["title_underscores"]:
         t = re.sub(r"[_/]+", " ", t)
     if o["student_titles"] and STUDENT.search(t):
@@ -213,10 +217,17 @@ def level(title, desc, kind_hint="", o=None):
         return "New grad / entry", "high", f"title says '{NEW_GRAD.search(t).group(0)}'"
     if o["title_level_first"] and MID.search(t):
         return "Mid", "high", f"title level '{MID.search(t).group(0)}'"
+    bl = BODY_LEVEL.search(str(desc or "")[:4000])
+    if bl:                                       # 'We're looking for a Software Development Engineer II to build…'
+        return ("Mid", "medium", f"description names the level '{bl.group(0)}'")
     desc = desc_req                              # 'preferred: 1+ years of X' is not a requirement
     yrs, rev = levels.required_years(desc)
     if yrs is not None:
         return _by_years(yrs, f"description asks for {yrs}+ years ('{rev.strip()}')")
+    if has_req:                                  # nothing required, but 'preferred: 3+ years' still isn't a fresher job
+        py, pev = levels.required_years(parts["pref"])
+        if py is not None and py >= 2:
+            return "Early career (1–3 yrs)", "medium", f"description prefers {py}+ years ('{pev.strip()}')"
     if MID.search(t):
         return "Mid", "medium", f"title level '{MID.search(t).group(0)}'"
     lv = levels.level(t, desc)

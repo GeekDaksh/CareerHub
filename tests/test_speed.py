@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "app"))
 WORK = os.path.join(ROOT, "tests", ".work", "speed")
 shutil.rmtree(WORK, ignore_errors=True)
 os.makedirs(os.path.join(WORK, "careers"), exist_ok=True)
-os.environ.update(APP_PASSWORD="testpassword123", SESSION_SECRET="s" * 32, DATA_DIR=WORK, CAREERS_ALERTS="0", BOARD_SEARCHES_PER_RUN="0")
+os.environ.update(APP_PASSWORD="testpassword123", SESSION_SECRET="s" * 32, DATA_DIR=WORK, CAREERS_ALERTS="0", BOARD_SEARCHES_PER_RUN="0", CAREERS_AI_LEVELS="0")
 os.environ.pop("HF_TOKEN", None)
 FAILS = []
 

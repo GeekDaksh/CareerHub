@@ -10,6 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ["BOARD_SEARCHES_PER_RUN"] = "0"
 os.environ["CAREERS_ALERTS"] = "0"
+os.environ["CAREERS_AI_LEVELS"] = "0"                # …and never call the AI
 FAILS = []
 
 

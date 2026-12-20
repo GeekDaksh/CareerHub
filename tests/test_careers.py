@@ -15,6 +15,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "app"))
 os.environ["BOARD_SEARCHES_PER_RUN"] = "0"           # tests never search the web
 os.environ["CAREERS_ALERTS"] = "0"                   # …and never send email
+os.environ["CAREERS_AI_LEVELS"] = "0"                # …and never call the AI
 WORK = os.path.join(ROOT, "tests", ".work", "careers")
 shutil.rmtree(WORK, ignore_errors=True)
 os.makedirs(WORK, exist_ok=True)

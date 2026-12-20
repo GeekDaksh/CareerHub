@@ -264,6 +264,11 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
         if co.get("sector"):
             j["sector"] = co["sector"]
         kept.append(j)
+    if os.environ.get("CAREERS_AI_LEVELS", "1") != "0":     # read the level of 'not stated' posts (cached, quote-checked)
+        from careers import llm_level
+        ls = llm_level.apply([j for j in kept if j.get("visible")], os.path.join(DIR, "ai_levels.json"))
+        print(f"::notice title=AI level reader::{ls['changed']} 'not stated' posts placed ({ls['cached']} from cache, "
+              f"{ls['asked']} read this run, {ls['thrown_away']} answers thrown away by the quote check)")
     kept.sort(key=lambda j: (registry.TIER_RANK.get(j["company_tier"], 9), j.get("company_rank", 99), -(j.get("posted") or 0)))
     prev_visible = sum(1 for j in old.get("jobs", []) if j.get("visible"))
     ok = gates.guard("careers", kept, prev_visible, health, now)

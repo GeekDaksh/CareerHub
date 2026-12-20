@@ -92,18 +92,29 @@ _N = r"(\d{1,2}|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twe
 # "5+ years of …experience", "8 plus years of experience", "minimum 8-year experience", "1–3 years experience",
 # "two (2) years of experience", "experience: 3-5 years", "at least 4 years in …"  (the number is the LOWER bound)
 _REQ = [
-    re.compile(_N + r"\s*(?:\(\d{1,2}\)\s*)?(?:\+|\s*plus)?\s*(?:(?:[-–]|to)\s*\d{1,2}\s*\+?\s*)?[- ]?(?:years?|yrs?)['’]?"
+    re.compile(r"(?:\[\s*)?\+?" + _N + r"\s*(?:\(\d{1,2}\)\s*)?(?:\+|\s*plus|\s*or more)?\s*\]?\s*(?:(?:[-–]|to)\s*\d{1,2}\s*\+?\s*)?[- ]?(?:years?|yrs?)(?:\(s\))?['’]?"
                r"\s*(?:of\s+)?(?:[\w/&,()-]+\s+){0,12}?(?:experience|exp\b|work(?:ing)?\b|industry)", re.I),
-    re.compile(r"experience\s*(?:of|:|-|–)?\s*(?:minimum|min\.?|at least)?\s*(?:of\s*)?" + _N + r"\s*\+?\s*(?:(?:[-–]|to)\s*\d{1,2}\s*)?(?:years?|yrs?)", re.I),
+    re.compile(r"experience\s*(?:of|:|-|–)?\s*(?:minimum|min\.?|at least)?\s*(?:of\s*)?\+?" + _N + r"\s*\+?\s*(?:(?:[-–]|to)\s*\d{1,2}\s*)?(?:years?|yrs?)", re.I),
     re.compile(r"(?:minimum|min\.?|at least)\s*(?:of\s*)?" + _N + r"\s*\+?\s*[- ]?(?:years?|yrs?)", re.I),
     re.compile(r"(?:typically has|requires?|with)\s+" + _N + r"\s*(?:[-–]|to)\s*\d{1,2}\s*(?:years?|yrs?)", re.I),
+    # degree + years: "BE +10 years / M.Tech +8 years", "Bachelor's with 3 years", "B.Tech and 2 yrs"
+    re.compile(r"\b(?:b\.?\s?e|b\.?\s?tech|b\.?\s?s|bachelor'?s?(?: degree)?|m\.?\s?tech|m\.?\s?s|master'?s?(?: degree)?)\s*"
+               r"(?:\+|with|and|&|plus)\s*" + _N + r"\s*\+?\s*(?:years?|yrs?)", re.I),
     # a range anywhere: "• 2–5 years in DevOps, SRE" (not a contract length)
     re.compile(r"(\d{1,2})\s*(?:[-–]|to)\s*\d{1,2}\s*(?:years?|yrs?)\b(?!\s+(?:contract|duration|program|programme|tenure|fixed))", re.I),
     # bullet style without the word 'experience': "- 4+ years designing digital products", "3+ yrs building APIs"
     re.compile(r"(\d{1,2})\s*\+\s*(?:years?|yrs?)\b(?!\s+(?:of\s+)?(?:history|legacy|heritage|innovation|excellence|"
                r"in business|of operations|old|of age|of service to|serving|of trust|of research at))", re.I),
 ]
-_RANGE = re.compile(r"(\d{1,2})\s*(?:[-–]|to)\s*(\d{1,2})\s*(?:years?|yrs?)", re.I)
+_RANGE = re.compile(r"(\d{1,2})\s*(?:[-–]|to)\s*(\d{1,2})\s*(?:or more\s*)?\+?\s*(?:years?|yrs?)", re.I)
+
+
+# "less than two years", "under 2 years", "up to five years", "zero to three years", "0-2 years": open to freshers
+OPEN = re.compile(r"\b(?:less than|under|up to|upto|max(?:imum)?\.? of|zero to|0\s*(?:[-–]|to))\s*(?:\d{1,2}|one|two|three|four|five)?\s*"
+                  r"(?:[-–]|to)?\s*(?:\d{1,2}|one|two|three|four|five)?\s*(?:years?|yrs?)\b", re.I)
+
+
+_MONTHS = re.compile(r"(\d{1,2})\s*(?:\+|\s*(?:[-–]|to)\s*\d{1,2})?\s*months?\s*(?:of\s+)?(?:[\w/&,()-]+\s+){0,6}?(?:work\s+)?(?:experience|exp\b)", re.I)
 
 
 def required_years(desc):
@@ -116,6 +127,9 @@ def required_years(desc):
     best, ev = None, ""
     for rx in _REQ:
         for m in rx.finditer(d):
+            if OPEN.search(d[max(0, m.start() - 22):m.end()]):
+                best, ev = (0, m.group(0)[:80]) if best is None else (best, ev)
+                continue                 # 'less than two years of experience' = freshers welcome
             g = m.group(1).lower()
             y = _NUM.get(g, None) if not g.isdigit() else int(g)
             rg = _RANGE.search(m.group(0))
@@ -127,6 +141,12 @@ def required_years(desc):
                 continue                 # '2+ years of internship or relevant work': internships count, fine for a fresher
             if best is None or y > best:
                 best, ev = y, m.group(0)[:80]
+    for m in _MONTHS.finditer(d):          # "12-24 months of work experience" = 1 year
+        if re.search(r"(?<!non-)(?<!non )\bintern(ship)?s?\b", m.group(0), re.I):
+            continue
+        y = int(m.group(1)) // 12
+        if best is None or y > best:
+            best, ev = y, m.group(0)[:80]
     return best, ev
 
 
