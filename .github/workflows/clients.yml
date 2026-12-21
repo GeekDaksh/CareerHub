@@ -1,0 +1,29 @@
+name: Find clients now
+# By hand only: the freelance client search on its own (a few minutes). The radar also runs it 4 times a day.
+on:
+  workflow_dispatch:
+concurrency:
+  group: gig-radar            # never at the same time as the radar: both write to the same private store
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATA_DIR: data
+      PYTHONUNBUFFERED: "1"
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0 (Node 24)
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0 (Node 24)
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m common.hfstore pull
+      - run: python -m gigs.clients
+      - run: python -m common.hfstore push gigs

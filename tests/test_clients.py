@@ -99,7 +99,7 @@ own, gst = sign_in("daksh", "testpassword123"), sign_in("aruja", "arujapassword1
 d, gd = own.get("/api/data").json(), gst.get("/api/data").json()
 chk(d["user"]["id"] == "daksh" and gd["user"]["id"] == "aruja", "both profiles signed in")
 un = sum(x["web"] is None for x in c)
-chk(len(d["clients"]) == len(c) - un and un >= len(new) > 0 and d["clients_info"]["unchecked"] == un and all("msg" in x for x in d["clients"]), "only web-checked businesses are shown; the rest are counted")
+chk(len(d["clients"]) == min(300, len(c) - un) and un >= len(new) > 0 and d["clients_info"]["unchecked"] == un and all("msg" in x for x in d["clients"]), "only web-checked businesses are shown; the rest are counted")
 chk("clients" not in gd and "offer" not in gd and gd["careers"]["rows"][0]["pack"] is False, "other profiles never get clients, the offer or Daksh's answers")
 chk(own.get("/api/job", params={"id": "off:x:1"}).json()["pack"] and not gst.get("/api/job", params={"id": "off:x:1"}).json()["pack"], "ready answers are only on Daksh's job page")
 cid = "client:" + d["clients"][0]["id"]

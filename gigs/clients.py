@@ -92,15 +92,10 @@ def _load():
 # ---------------------------------------------------------------- 1. OpenStreetMap
 def query(box):
     b = ",".join(map(str, box))
-    vals = {}
-    for k in KINDS:
-        vals.setdefault("x", []).append(k)
     rx = "^(" + "|".join(sorted(KINDS)) + ")$"
-    parts = []
-    for tag in TAGS:
-        for contact in ("phone", "contact:phone", "contact:mobile", "contact:whatsapp", "email", "contact:email"):
-            parts.append(f'nwr["name"]["{tag}"~"{rx}"]["{contact}"][!"website"][!"contact:website"][!"url"]({b});')
-    return "[out:json][timeout:60];(" + "".join(parts) + ");out tags center;"
+    has = '[~"^(phone|contact:phone|contact:mobile|contact:whatsapp|email|contact:email)$"~"."]'      # one light question per tag
+    parts = [f'nwr["name"]["{tag}"~"{rx}"]{has}[!"website"][!"contact:website"]({b});' for tag in TAGS]
+    return "[out:json][timeout:60];(" + "".join(parts) + ");out tags;"
 
 
 def overpass(box, post=None, sleep=time.sleep):
@@ -117,7 +112,7 @@ def overpass(box, post=None, sleep=time.sleep):
                     raise ValueError("incomplete answer")
                 return d["elements"]
             except Exception as e:
-                errors.append(f"{trust.domain(url)} {type(e).__name__}")
+                errors.append(f"{trust.domain(url)} {getattr(getattr(e, 'response', None), 'status_code', None) or type(e).__name__}")
                 sleep(4)
         sleep(20)
     raise RuntimeError("all map servers failed: " + ", ".join(errors[-3:]))
@@ -157,7 +152,7 @@ def lead(el, area, rank):
     if not phone and not mail:
         return None
     label, value, page = KINDS[kind]
-    s = value + (25 if mobile else 12 if phone else 0) + (10 if mail else 0) + (5 if t.get("opening_hours") else 0) + max(0, 20 - 3 * rank)
+    s = value + (25 if mobile else 12 if phone else 0) + (10 if mail else 0) + (5 if t.get("opening_hours") else 0) + max(0, 15 - rank)
     addr = ", ".join(x for x in (t.get("addr:street"), t.get("addr:suburb") or t.get("addr:neighbourhood")) if x)[:120]
     return {"id": f"osm:{el.get('type', 'node')}/{el.get('id')}", "name": name, "kind": label, "page": page, "area": area,
             "phone": phone, "mobile": mobile, "email": mail, "address": addr, "hours": str(t.get("opening_hours") or "")[:80],
@@ -238,9 +233,9 @@ def run(fetch=overpass, search=None, now=None):
     old, areas = {l["id"]: l for l in doc.get("clients", [])}, doc.get("areas", {})
     keep = dict(old)
     order = sorted(C.CLIENT_AREAS, key=lambda a: (areas.get(a, {}).get("ok_at", 0), list(C.CLIENT_AREAS).index(a)))
-    done = 0
+    done, began = 0, time.time()
     for a in order:
-        if done >= C.CLIENT_AREAS_PER_RUN or now - areas.get(a, {}).get("ok_at", 0) < C.CLIENT_AREA_DAYS * 86400:
+        if time.time() - began > C.CLIENT_MAX_SECONDS or done >= C.CLIENT_AREAS_PER_RUN or now - areas.get(a, {}).get("ok_at", 0) < C.CLIENT_AREA_DAYS * 86400:
             break
         done += 1
         rank = list(C.CLIENT_AREAS).index(a)

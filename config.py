@@ -183,10 +183,14 @@ CLIENT_AREAS = {
     "Virar": (19.43, 72.76, 19.50, 72.85), "Nalasopara": (19.40, 72.77, 19.43, 72.86), "Vasai": (19.33, 72.77, 19.40, 72.87),
     "Mira Road": (19.26, 72.84, 19.32, 72.89), "Borivali": (19.21, 72.82, 19.26, 72.88), "Kandivali": (19.19, 72.82, 19.21, 72.88),
     "Malad": (19.16, 72.81, 19.19, 72.88), "Andheri": (19.09, 72.81, 19.16, 72.88), "Bandra": (19.04, 72.81, 19.09, 72.86),
+    "Thane": (19.17, 72.94, 19.27, 73.00), "Powai and Ghatkopar": (19.07, 72.88, 19.14, 72.94), "Dadar": (19.00, 72.81, 19.04, 72.87),
+    "South Mumbai": (18.90, 72.80, 19.00, 72.86), "Navi Mumbai": (19.00, 72.98, 19.17, 73.07),
+    "Pune West": (18.50, 73.73, 18.62, 73.84), "Pune": (18.48, 73.84, 18.57, 73.95),
 }
-CLIENT_AREAS_PER_RUN = 3
+CLIENT_AREAS_PER_RUN = 8
+CLIENT_MAX_SECONDS = 480           # stop asking the map after 8 minutes, so slow servers can't use up the whole run
 CLIENT_AREA_DAYS = 14              # re-read an area every two weeks (the map changes slowly; free servers, be polite)
-CLIENT_WEB_CHECKS_PER_RUN = 25     # web searches per run: "does this business already have its own site?"
+CLIENT_WEB_CHECKS_PER_RUN = 60     # web searches per run: "does this business already have its own site?"
 
 # Your time: under 8 hours/week -> favour small, well-paid tasks
 HOURS_PER_WEEK = 8
