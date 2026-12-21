@@ -245,5 +245,15 @@ Daksh has four buttons: **Report scam**, **Not a scam**, **It's senior** and **I
 
 **Trade-off, stated honestly.** Of 17 jobs that older labels called fresher-friendly, 5 are now hidden as a stretch, because they require 1+ years (e.g. "1+ years of industry experience") or the Master's + 3 years route. That is the stricter rule asked for. They are one tick away under Level → Stretch.
 
+## 9i. PhD filter and fit score (2026-12-22)
+**PhD roles shown (reported by Daksh).** Cause: the degree short form `B.E.` was matched without looking at capitals, so the English word "be" counted as a Bachelor's route in almost every post and switched the PhD / Master's check off. "Or equivalent experience" did the same.
+- Frozen set: 29 real posts that mention a PhD (`eval/careers/eligibility2.jsonl`). PhD / Master's-only roles shown: **9/9 → 0/9**; open roles wrongly hidden: 0/20. The older set stays at 50/50.
+- One frozen row was the wrong post (a lookup slip) and was replaced after the baseline, before the final score.
+
+**Fit score** (`careers/fit.py`). The old match % counted shared keywords: "Digital Associate" got 100%, "Student Researcher" 58%. Fit = role 35 + resume 25 + level 20 + place 12 + freshness 8; not eligible or too senior = 0; the wrong kind of job is capped at 40.
+- 182 real eligible posts, hand-labelled (`eval/careers/fit.jsonl`). Sensible jobs in the top 10: newest first **10%**, old match % **50%**, fit **90%**.
+- **Train score:** small, and labelled by the author of the score. The real test is Daksh's own likes and applications.
+- Also fixed: a job in Mexico was treated as being in India. Email alerts now need fit ≥ 68.
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

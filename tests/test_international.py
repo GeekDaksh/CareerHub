@@ -65,7 +65,7 @@ chk(j3["reach"] == "india" and "visa" not in j3, "jobs in India get no visa tag"
 # ---- alerts: abroad only if it helps with the move
 now = time.time()
 from careers import eligible as EL  # noqa: E402
-good = dict(j, first_seen=now, visible=True, family="Software Engineer", fresher_fit="fits", legit={"pct": 99})
+good = dict(j, title="Machine Learning Intern", first_seen=now, visible=True, family="ML Engineer / Applied Scientist", fresher_fit="fits", legit={"pct": 99})
 res = [{"name": "Main", "text": "Python PyTorch SQL Docker Git"}]
 chk([x["id"] for x in AL.picks([good], res, now, set())] == ["off:wolt:1"], "abroad + sponsors visa can be emailed")
 chk(AL.picks([dict(good, visa="unknown")], res, now, set()) == [], "abroad + visa not stated is not emailed")

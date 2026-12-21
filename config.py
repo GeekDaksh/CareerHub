@@ -272,7 +272,8 @@ DIGEST_HOUR_IST = 8            # the run closest after this hour sends the daily
 
 # ---- job freshness + great-match alerts (careers/alerts.py)
 MAX_JOB_AGE_DAYS = 60          # show only roles posted (or first seen) in the last 60 days
-ALERT_MIN_MATCH = 60           # email a new role at once when one of your resumes matches it this well (%) …
+ALERT_MIN_FIT = 68             # email a new role at once when its fit score (careers/fit.py, 0–100) is at least this …
+ALERT_MIN_MATCH = 45           # … and one of your resumes shows at least this share of its skills (%) …
 ALERT_LEVELS = ["fits", "check"]   # … and it's fresher-level (or the post doesn't say), you're eligible, and it's recent
 ALERT_MAX_PER_EMAIL = 12
 

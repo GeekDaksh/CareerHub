@@ -22,6 +22,7 @@ from common import apply as AP
 from common import feedback as FB
 from common import settings as SETTINGS
 from common import trust
+from careers import fit as FIT
 from careers import match as MATCH
 from careers import learn as LEARN
 from careers import custom as CUSTOM
@@ -443,6 +444,7 @@ def careers_view(resumes, u=OWNER):
     chk = CAREERS.setdefault("check", {})
     if chk.get(u, (None, None))[0] != key:          # honest self-check, only recomputed when something changed
         chk[u] = (key, LEARN.holdout_check(rs[-60:], [{"f": features(x)} for x in jobs[:400]]))
+    fp, now = fit_profile(u, prof), time.time()
     rows = []
     for j in jobs:
         row = {k: j.get(k) for k in ROW_FIELDS}
@@ -451,6 +453,7 @@ def careers_view(resumes, u=OWNER):
         row["n_skills"] = len(j.get("skills") or [])
         el = eligibility(j, prof)
         row["elig"] = {"ok": el.get("ok", True), "why": el.get("why", "")}
+        row["fit"], row["fit_parts"] = FIT.score(j, fp, row["match"], row["elig"]["ok"], now)
         row["fy"], why = m.score(features(j))
         row["fy_why"] = [f"{x['sign']} {x['text']}" for x in why]
         row["r"] = (react.get(j["id"]) or {}).get("r")
@@ -476,6 +479,18 @@ def careers_view(resumes, u=OWNER):
             "health": {k: v for k, v in health.items() if k in roster}, "nontech_hidden": hidden_nt,
             "companies": companies, "mine": mine, "learn": learn,
             "profile": {k: prof.get(k) for k in ("degree", "grad_year")}}
+
+
+def fit_profile(u, prof):
+    """What this person targets (Settings → roles, cities; other profiles: their own field and roles)."""
+    s = SETTINGS.load_from(jread("settings/settings.json", None) if u == OWNER else None)
+    if u == OWNER:
+        return FIT.profile(s["roles"], C.ROLE_FOCUS, C.ROLE_CATALOG, SETTINGS.cities(s), C.CITY_ALIASES)
+    roles = [r for r in prof.get("roles") or [] if r in C.ROLE_CATALOG]
+    cities = [l for l in prof.get("locations") or [] if l in C.CITY_OPTIONS] or SETTINGS.cities(s)
+    field = str(prof.get("field") or "")
+    return FIT.profile(roles, C.ROLE_FOCUS, C.ROLE_CATALOG, cities, C.CITY_ALIASES, field,
+                       ml_core=any(r in C.ROLE_FOCUS for r in roles) or not (field or roles))
 
 
 _ELIG = {}

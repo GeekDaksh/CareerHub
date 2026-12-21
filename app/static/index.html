@@ -824,6 +824,7 @@ function jobRow(j) {
         ${j.elig && !j.elig.ok ? `<span class="tag bD" title="You can't apply to this one">Not eligible: ${esc(j.elig.why)}</span>` : ""}</div></div>
     <div class="side">
       ${j.fy != null ? `<span class="pill ${pctCls(j.fy)}" title="${esc((j.fy_why || []).join(" · ") || "Learned from your likes and dislikes")}"><b>${j.fy}</b>for you</span>` : ""}
+      ${j.fit ? `<span class="pill ${pctCls(j.fit)}" title="${esc("Role " + (j.fit_parts || {}).role + "/35 · Resume " + (j.fit_parts || {}).resume + "/25 · Level " + (j.fit_parts || {}).level + "/20 · Place " + (j.fit_parts || {}).place + "/12 · New " + (j.fit_parts || {}).fresh + "/8")}"><b>${j.fit}</b>fit</span>` : ""}
       <span class="pill ${pctCls(j.match)}" title="${j.match == null ? (D.resumes.length ? "The post names too few skills to judge" : "Upload resumes to see this") : "Best: " + esc(j.best)}"><b>${j.match == null ? "—" : j.match + "%"}</b>match</span>
       <span class="pill ${j.legit.pct >= 95 ? "pA" : j.legit.pct >= 80 ? "pB" : "pC"}" title="How sure we are this job is real"><b>${j.legit.pct}%</b>real</span>
       <button class="mini ${j.r === "like" ? "on" : ""}" data-act="react" data-id="${esc(j.id)}" data-r="${j.r === "like" ? "none" : "like"}" title="Like — show me more like this" aria-label="Like">👍</button>
@@ -842,9 +843,10 @@ function careerBig() {
     (!S.f.bco || j.company === S.f.bco) &&
     (!q || `${j.title} ${j.company} ${j.location} ${j.family} ${(j.specialties || []).join(" ")}`.toLowerCase().includes(q)));
   const Lr = C.learn || {};
-  const sort = S.f.bsort || "new";
+  const sort = S.f.bsort || "fit";
   const fitRank = {fits: 0, stretch: 1, check: 2, "too senior": 3};
   list.sort(sort === "fy" ? (a, b) => ((b.fy ?? 50) - (a.fy ?? 50)) || ((b.match ?? -1) - (a.match ?? -1)) || a.company_rank - b.company_rank
+    : sort === "fit" ? (a, b) => (b.fit || 0) - (a.fit || 0) || (b.posted || b.first_seen) - (a.posted || a.first_seen)
     : sort === "new" ? (a, b) => (b.posted || b.first_seen) - (a.posted || a.first_seen)
     : sort === "company" ? (a, b) => a.company_rank - b.company_rank || fitRank[a.fresher_fit] - fitRank[b.fresher_fit]
     : (a, b) => ((b.match ?? -1) - (a.match ?? -1)) || fitRank[a.fresher_fit] - fitRank[b.fresher_fit] || a.company_rank - b.company_rank);
@@ -856,6 +858,12 @@ function careerBig() {
   const newSection = fresh.length ? `<div class="tier"><h3>🆕 New in the last 48 hours</h3><span class="dim small">${fresh.length} roles · ${new Set(fresh.map((j) => j.company)).size} companies · all groups</span></div>
       <div class="jlist">${fresh.slice(0, nNew).map(jobRow).join("")}</div>
       ${fresh.length > nNew ? `<p><button class="mini" data-act="bmore" data-t="__new">Show all ${fresh.length} new</button></p>` : ""}` : "";
+  // Shortlist: every role group and place, best fit first, minus what you've already acted on
+  const short = groupDupes(all.filter((j) => (j.fit || 0) >= 65 && !["dislike", "hidden"].includes(j.r) && !st("role:" + j.id)).sort((a, b) => b.fit - a.fit));
+  const nShort = more.__short ? Math.min(short.length, 60) : Math.min(short.length, 12);
+  const shortSection = !S.f.bco && !q && short.length ? `<div class="tier"><h3>Your shortlist</h3><span class="dim small">${short.length} roles that fit your field, level, resume and cities. Apply to these first.</span></div>
+      <div class="jlist">${short.slice(0, nShort).map(jobRow).join("")}</div>
+      ${short.length > nShort ? `<p><button class="mini" data-act="bmore" data-t="__short">Show ${Math.min(short.length, 60)} of ${short.length}</button></p>` : ""}` : "";
   const sections = newSection + TIERS.map((t) => {
     const r = rows.filter((j) => j.company_tier === t);
     const lk = links.filter((l) => l.tier === t);
@@ -866,11 +874,12 @@ function careerBig() {
       ${lk.length ? `<p class="small dim" style="margin-top:10px">Not read automatically (their site doesn't allow it) — search there: ${lk.map((l) => `<a class="mini" href="${safeUrl(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" ")}</p>` : ""}`;
   }).join("");
   const ok = Object.values(C.health || {}).filter((h) => h.ok).length;
-  return `<div class="page-head"><h2>Big companies</h2><p>Vacancies read straight from each company's <b>own careers site</b> — FAANG+ first, then big tech, Indian tech companies, international companies that sponsor visas, and researched startups. Every job shows how well your resumes match and how sure we are it's real. Click any row for details. Startups are in <a href="#career/jobs">Startups & more</a>.</p></div>
+  return `<div class="page-head"><h2>Big companies</h2><p>Read straight from each company's own careers site. LinkedIn, Naukri and board roles are in <a href="#career/jobs">Startups & more</a>.</p></div>
+    ${shortSection}${shortSection ? '<div class="tier"><h3>Browse everything</h3></div>' : ""}
     ${D.resumes.length ? "" : `<p class="note">Upload your resumes in the <a href="#career/resumes">Resumes</a> tab to see match %, which resume to send, and what to put in it.</p>`}
     <div class="filters">
       <div class="frow"><input class="search" id="bq" placeholder="Search title, company, city, skill…" value="${esc(S.f.bq || "")}">
-        <select class="sel" data-change="bsort"><option value="new">Newest</option><option value="match" ${sort === "match" ? "selected" : ""}>Best match</option><option value="fy" ${sort === "fy" ? "selected" : ""} ${learnOn() ? "" : "disabled"}>For you${learnOn() ? "" : ` (after ${Lr.needs || 3} more 👍/👎)`}</option><option value="company" ${sort === "company" ? "selected" : ""}>Company order</option></select></div>
+        <select class="sel" data-change="bsort"><option value="fit">Best fit</option><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="match" ${sort === "match" ? "selected" : ""}>Best match</option><option value="fy" ${sort === "fy" ? "selected" : ""} ${learnOn() ? "" : "disabled"}>For you${learnOn() ? "" : ` (after ${Lr.needs || 3} more 👍/👎)`}</option><option value="company" ${sort === "company" ? "selected" : ""}>Company order</option></select></div>
       <div class="frow" data-all='${esc(JSON.stringify(GROUPS))}'><span class="lab">Role</span>${chips(GROUPS, fG, "bgrp")}</div>
       <div class="frow" data-all='${esc(JSON.stringify(Object.values(FITS)))}'><span class="lab">Level</span>${chips(Object.values(FITS), fF, "bfit")}</div>
       <div class="frow" data-all='${esc(JSON.stringify(WHERE))}'><span class="lab">Where</span>${chips(WHERE, fW, "bwhere")}
@@ -1077,7 +1086,7 @@ async function load(fresh) {
   if (D.careers && D.careers.updated !== S._cupd) { S._cupd = D.careers.updated; for (const k in JOBS) delete JOBS[k]; }   // new job data: forget opened details
   D.tracker.items = D.tracker.items || {};
   if (S._user !== D.user.id) { S._user = D.user.id; S.f = store.get("f:" + D.user.id, {}); }   // filters are per profile
-  if (!S.f.newfirst) { S.f.newfirst = 1; S.f.bsort = "new"; S.f.sort = "new"; store.set("f:" + D.user.id, S.f); }   // Dec 17: newest first by default
+  if (!S.f.fitfirst) { S.f.fitfirst = 1; S.f.bsort = "fit"; S.f.sort = S.f.sort || "new"; store.set("f:" + D.user.id, S.f); }   // Dec 22: best fit first by default
   applyProfile();
   readHash();
   $("#who").innerHTML = `for ${esc(D.profile.first_name)} · <a href="/logout" class="faint">switch profile</a>`;

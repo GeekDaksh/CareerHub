@@ -5,6 +5,7 @@ A role is emailed when ALL hold (values in config.py):
   • posted / first seen within MAX_JOB_AGE_DAYS
   • fresher level: 'fits' (intern / new grad / entry) or 'check' (post doesn't say) — never 'too senior'
   • eligible for his degree and batch (careers/eligible.py)
+  • fit ≥ ALERT_MIN_FIT (careers/fit.py: role, resume, level, place, freshness)
   • one of his resumes matches ≥ ALERT_MIN_MATCH %   (careers/match.py: share of the job's skills the resume shows)
 Big-company / job-board roles only for now (they have full descriptions to match against).
 Only Daksh's profile is emailed (the other profiles have no email address set).
@@ -15,7 +16,8 @@ import os
 import time
 
 import config as C
-from careers import eligible as EL, match as M
+from common import settings as SETTINGS
+from careers import eligible as EL, fit as FIT, match as M
 
 DATA_DIR = os.environ.get("DATA_DIR", "data")
 
@@ -31,6 +33,8 @@ def _load(p, d):
 def picks(jobs, resumes, now, alerted):
     have = [(r["name"], M.skills_in(r.get("text", ""), implied=True)) for r in resumes]
     out = []
+    s = SETTINGS.load_from(_load("settings/settings.json", None))
+    fp = FIT.profile(s["roles"], C.ROLE_FOCUS, C.ROLE_CATALOG, SETTINGS.cities(s), C.CITY_ALIASES)
     for j in jobs:
         if j["id"] in alerted or j.get("first_seen") != now or j.get("owners") and "daksh" not in j["owners"]:
             continue
@@ -45,8 +49,10 @@ def picks(jobs, resumes, now, alerted):
             continue
         pct, best = M.best_for(j.get("skills") or [], have)
         if pct is not None and pct >= C.ALERT_MIN_MATCH:
-            out.append({**j, "_match": pct, "_resume": best})
-    out.sort(key=lambda j: (-j["_match"], j.get("company_rank", 99)))
+            fit, _ = FIT.score(j, fp, pct, True, now)
+            if fit >= C.ALERT_MIN_FIT:            # Dec 22: a keyword match alone isn't enough, the job must suit him
+                out.append({**j, "_match": pct, "_fit": fit, "_resume": best})
+    out.sort(key=lambda j: (-j["_fit"], -j["_match"], j.get("company_rank", 99)))
     return out[:C.ALERT_MAX_PER_EMAIL]
 
 
@@ -59,10 +65,10 @@ def render(items, app_url):
         f'<tr><td style="padding:10px 0;border-bottom:1px solid #eee"><b>{e(j["title"])}</b><br>'
         f'<span style="color:#555">{e(j["company"])} · {e(str(j.get("location") or ""))[:60]} · {e(j.get("level") or "")}'
         f'{" · abroad, " + e(VISA_WORDS.get(j.get("visa"), "")) if j.get("reach") == "abroad" else ""}</span><br>'
-        f'<span style="color:#1a7f37">{j["_match"]}% match with “{e(j["_resume"])}”</span> · real {j["legit"]["pct"]}%<br>'
+        f'<span style="color:#1a7f37">Fit {j.get("_fit", "")}/100 · {j["_match"]}% match with “{e(j["_resume"])}”</span> · real {j["legit"]["pct"]}%<br>'
         f'<a href="{e(j["url"])}">Open on {e(j["company"])}\'s site</a></td></tr>' for j in items)
     return (f'<div style="font-family:Arial,sans-serif;max-width:640px"><h2>{len(items)} new role(s) that fit you well</h2>'
-            f'<p style="color:#555">Entry-level, eligible, recent, and your resume matches 60%+. Open Career Hub for the details, '
+            f'<p style="color:#555">Entry-level, eligible, recent, in your field, and your resume shows the main skills. Open Career Hub for the details, '
             f'which resume to send and what to put in it.</p><table style="width:100%">{rows}</table>'
             f'<p><a href="{e(app_url)}">Open Career Hub</a></p></div>')
 

@@ -19,7 +19,7 @@ _REG = {
     "mideast": r"uae|united arab emirates|dubai|abu dhabi|saudi arabia|saudi|riyadh|jeddah|qatar|doha|bahrain|manama|"
                r"oman|muscat|kuwait|israel|tel aviv|turkey|türkiye|istanbul|egypt|cairo",
     "americas": r"us|usa|u\.s\.|united states|america|canada|toronto|vancouver|montreal|new york|nyc|san francisco|"
-                r"seattle|austin|boston|chicago|los angeles|bay area|california|texas|washington|mexico|brazil|"
+                r"seattle|austin|boston|chicago|los angeles|bay area|california|texas|washington|mexico|jalisco|guadalajara|brazil|"
                 r"são paulo|sao paulo|argentina|buenos aires|colombia|bogotá|bogota|chile|latam|north america|"
                 r"pst|est|cst",
 }

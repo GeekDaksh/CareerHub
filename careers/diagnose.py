@@ -69,6 +69,19 @@ def main():
     out.append("FUNNEL " + " → ".join(line))
     out.append(f"FUNNEL-END by company {len(set(j['company'] for j in left))} companies · intern {sum(j.get('level') == 'Intern' for j in left)} · "
                f"employment {dict(C(j.get('employment') for j in left))}")
+    from careers import fit as FIT
+    from common import settings as ST
+    s = ST.load_from(load("settings/settings.json", None))
+    fp = FIT.profile(s["roles"], CFG.ROLE_FOCUS, CFG.ROLE_CATALOG, ST.cities(s), CFG.CITY_ALIASES)
+    sc = []
+    for j in jobs:
+        if age(j) == ">60d":
+            continue
+        m = max([M.quick(j.get("skills") or [], h) or 0 for h in have] or [0]) or None
+        sc.append((FIT.score(j, fp, m, EL.check(j, "bachelor", CFG.PROFILE.get("grad_year"))["ok"])[0], j))
+    sl = [j for f, j in sc if f >= 65]
+    out.append(f"SHORTLIST fit≥65: {len(sl)} · fit≥75: {sum(f >= 75 for f, _ in sc)} · reach {dict(C(j.get('reach') for j in sl))} · "
+               f"level {dict(C(j.get('fresher_fit') for j in sl))} · companies {len(set(j['company'] for j in sl))}")
     pw = [j for j in jobs if j.get("employment") in ("Contract", "Part-time") and age(j) != ">60d" and j.get("fresher_fit") in ("fits", "stretch", "check")]
     out.append(f"PAID-SHORT contract/part-time on company sites {len(pw)} · reach {dict(C(j.get('reach') for j in pw))} · level {dict(C(j.get('fresher_fit') for j in pw))}")
     gd = load("gigs/gigs.json", {}).get("gigs", [])
