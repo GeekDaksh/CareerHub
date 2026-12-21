@@ -328,6 +328,65 @@ def hn_hiring(limit=400):
     return out
 
 
+# ---------------------------------------------------------------- hiring boards of automation communities (Discourse)
+FOR_HIRE = re.compile(r"for hire|\bavailable\b|open to work|looking for (?!some|any|help)(?:an? )?(?:\w+ ){0,3}(?:work|opportunit|projects|clients|gigs|role)|hire me|my services|"
+                      r"\bi(?:'m| am) an? (?:\w+[ &/-]+){0,5}(?:developer|engineer|expert|specialist|builder|freelancer)|portfolio of|i (?:build|offer|will build)\b|we (?:build|offer|help)\b", re.I)
+WANTS = re.compile(r"\bhiring\b|\bneed(?:ed|s)?\b|looking for (?:an?|some|someone)|looking to (?:hire|pay)|seeking|required|\bwanted\b|paid|budget|help (?:me|us|with)|"
+                   r"can (?:some|any)one|who can", re.I)
+
+
+def is_request(title, body):
+    """Someone who wants work DONE (True), not someone selling their own services."""
+    t = f"{title}\n{body[:400]}"
+    if re.search(r"\[?(for hire|available)\]?", title, re.I):
+        return False
+    if re.search(r"\[?hiring\]?|freelancer (needed|required|wanted)|need(ed)? (an? )?(freelanc|developer|expert|help)", title, re.I):
+        return True
+    return bool(WANTS.search(t)) and not FOR_HIRE.search(t)
+
+
+def robots_ok(site, path):
+    from urllib.robotparser import RobotFileParser
+    r = SESSION.get(f"https://{site}/robots.txt", timeout=20)
+    if r.status_code in (404, 410):
+        return True
+    r.raise_for_status()
+    p = RobotFileParser()
+    p.parse(r.text.splitlines())
+    return p.can_fetch(UA["User-Agent"], f"https://{site}{path}")
+
+
+def forums(boards, days=45):
+    out, errors = [], []
+    for name, site, slug, cid in boards:
+        path = f"/c/{slug}/{cid}/l/latest.json"
+        try:
+            if not robots_ok(site, path):
+                errors.append(f"{name}: robots.txt says no")
+                continue
+            topics = get(f"https://{site}{path}")["topic_list"]["topics"]
+        except Exception as e:
+            errors.append(f"{name}: {str(e)[:50]}")
+            continue
+        fresh = [t for t in topics if not t.get("closed") and not t.get("archived") and not t.get("pinned") and time.time() - (to_epoch(t.get("created_at")) or 0) < days * 86400
+                 and not re.search(r"for hire|\bavailable\b|open to work", t.get("title", ""), re.I)]
+        for t in fresh[:15]:
+            time.sleep(1.5)
+            try:
+                post = get(f"https://{site}/t/{int(t['id'])}.json")["post_stream"]["posts"][0]
+            except Exception:
+                continue
+            body = strip_html(post.get("cooked"), 2500)
+            if not is_request(t["title"], body):
+                continue
+            out.append({"id": f"forum:{site}:{int(t['id'])}", "source": name, "title": strip_html(t["title"], 140), "company": "", "url": f"https://{site}/t/{int(t['id'])}",
+                        "desc": body, "posted": to_epoch(t.get("created_at")), "pay_type": "unknown", "budget_min": None, "budget_max": None, "currency": None,
+                        "location": "", "restrictions": [], "work_type": "freelance", "tags": [], "bids": None, "replies": max(0, int(t.get("posts_count") or 1) - 1)})
+    if errors and len(errors) == len(boards):
+        raise RuntimeError("; ".join(errors)[:200])
+    return out
+
+
 # ---------------------------------------------------------------- Hacker News monthly "Freelancer? Seeking freelancer?"
 def hn_freelancer():
     d = get("https://hn.algolia.com/api/v1/search_by_date",

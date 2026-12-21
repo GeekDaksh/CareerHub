@@ -82,6 +82,7 @@ def fake_ai(prompt, temperature=0.3):
 llm.ask_json = fake_ai
 
 from gigs import radar
+S.forums = lambda *a, **k: []          # no network in tests (tested in test_freelance.py)
 _board = S.freelancer
 S.hn_freelancer_orig = S.hn_freelancer
 S.hn_freelancer = lambda: S.hn_freelancer_orig() + [dict(g, source="Hacker News", desc=g["desc"] + " Write to client@acme.io") for g in _board(["x"])]
@@ -98,7 +99,7 @@ chk(not by["Data entry job earn Rs 2000 per day"]["visible"] and by["Data entry 
 chk(not by["Machine learning model tuning"]["visible"], "hourly under ₹500 hidden")
 chk(by["Senior ML Engineer"]["eligibility"] == "blocked" and not by["Senior ML Engineer"]["visible"], "US-only job blocked")
 chk(by["Social Media Manager (Part-time)"]["eligibility"] == "blocked", "Himalayas US restriction blocked")
-chk(by["Technical Writer (Freelance) – ML tutorials"]["eligibility"] == "ok" and by["Technical Writer (Freelance) – ML tutorials"]["visible"], "India-allowed writing gig shown")
+chk(by["Technical Writer (Freelance) – ML tutorials"]["eligibility"] == "ok" and not by["Technical Writer (Freelance) – ML tutorials"]["visible"], "a writing gig is open to India but not shown (automation and AI work only)")
 chk(by["AI Trainer – Python coding expert (contract)"]["category"] == "ai_tasks", "AI trainer -> ai_tasks")
 chk("Old gig" not in by, "gigs older than 10 days dropped")
 chk(any(g["source"] == "Hacker News" and "PyTorch" in g["title"] for g in g1) and not any("SEEKING WORK" in g["desc"] for g in g1), "HN: only SEEKING FREELANCER posts")

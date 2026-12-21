@@ -89,11 +89,8 @@ def main():
     bids = sorted(g["bids"] for g in gv if isinstance(g.get("bids"), (int, float)))
     out.append(f"GIGS shown {len(gv)} · by source {dict(C(g['source'] for g in gv))} · median bids {bids[len(bids)//2] if bids else None} · "
                f"≤10 bids {sum(b <= 10 for b in bids)}")
-    cd = load("gigs/clients.json", {})
-    cl = cd.get("clients", [])
-    rd = [c for c in cl if c.get("web") and not c["web"].get("site")]
-    out.append(f"CLIENTS {len(cl)} · web-checked {sum(bool(c.get('web')) for c in cl)} · ready (no site) {len(rd)} · mobile {sum(bool(c.get('mobile')) for c in rd)} · "
-               f"by area {dict(C(c['area'] for c in cl))} · area errors {sum('error' in a for a in cd.get('areas', {}).values())} · answers ready {len(load('careers/packs.json', {}))}")
+    iss = load("gigs/issues.json", {}).get("issues", [])
+    out.append(f"ISSUES paid {sum(x['paid'] for x in iss)} · unpaid {sum(not x['paid'] for x in iss)} · answers ready {len(load('careers/packs.json', {}))}")
     ab = [j for j in good if j.get("reach") == "abroad"]
     out.append(f"WHERE (fresher+eligible+≤60d): {dict(C(j.get('reach') for j in good))} · abroad by region {dict(C(j.get('region') for j in ab))}")
     out.append(f"abroad visa tags {dict(C(j.get('visa') for j in ab))} · hidden as 'can't sponsor' (all levels) "

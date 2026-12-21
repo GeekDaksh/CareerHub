@@ -23,7 +23,6 @@ from common import feedback as FB
 from common import settings as SETTINGS
 from common import trust
 from careers import fit as FIT
-from gigs import clients as CLIENTS
 from careers import match as MATCH
 from careers import learn as LEARN
 from careers import custom as CUSTOM
@@ -311,7 +310,7 @@ def cread(path):
 # ------------------------------------------------------------------ payload
 GIG_FIELDS = ["id", "source", "title", "url", "company", "posted", "first_seen", "pay_type", "pay_inr", "currency",
               "budget_min", "budget_max", "bids", "work_type", "category", "eligibility", "score", "why", "ai", "trust",
-              "level", "project_match", "intl", "pay_text", "pays_foreign", "contact"]
+              "level", "project_match", "intl", "pay_text", "pays_foreign", "contact", "replies"]
 
 
 CAREERS = {"jobs": {}, "doc": {}}          # full official jobs (with descriptions) for the Details view
@@ -552,52 +551,12 @@ def build_user(u):
     }
 
 
-def offer():
-    """What you offer local businesses: your price and the link you show them (both optional, set by you)."""
-    o = jread("profile/offer.json", {})
-    a = answers(OWNER)
-    return {"price": str(o.get("price") or ""), "portfolio": str(o.get("portfolio") or a.get("portfolio") or "")}
-
-
-def clients_view():
-    """Local businesses confirmed to have no website, each with its message ready. Checked ones only: a business we could
-    not check is counted, not shown, because the message says 'I couldn't find a website'."""
-    d, o = jread("gigs/clients.json", {}), offer()
-    me = {"first_name": C.PROFILE["first_name"], "city": answers(OWNER).get("city"), **o}
-    tracked = jread("tracker/tracker.json", {}).get("items", {})
-    out, unchecked, has_site = [], 0, 0
-    for l in d.get("clients", []):
-        if not l.get("web"):
-            unchecked += 1
-            continue
-        if l["web"].get("site") and "client:" + l["id"] not in tracked:
-            has_site += 1
-            continue
-        out.append({**{k: l.get(k) for k in ("id", "name", "kind", "area", "phone", "mobile", "email", "address", "hours", "map", "score")},
-                    "msg": CLIENTS.messages(l, me)})
-    return {"clients": out[:300], "clients_info": {"updated": d.get("updated"), "unchecked": unchecked, "has_site": has_site}, "offer": o}
-
-
-@app.post("/api/offer")
-async def save_offer(req: Request):
-    owner_only(req)
-    b = await req.json()
-    price, link = str(b.get("price") or "").replace(",", "").strip(), str(b.get("portfolio") or "").strip()[:200]
-    if price and not re.fullmatch(r"[1-9]\d{2,5}", price):
-        raise HTTPException(400, "price: a number in rupees, like 4000")
-    if link and not re.fullmatch(r"https?://[^\s<>\"']+", link):
-        raise HTTPException(400, "link: a full address starting with https://")
-    write_bytes("profile/offer.json", json.dumps({"price": price, "portfolio": link}).encode(), "offer")
-    invalidate(OWNER)
-    return {"ok": True}
-
-
 def build():
     s = SETTINGS.load_from(jread("settings/settings.json", None))
     rdoc = resumes_doc()
     resumes = rdoc.get("resumes", [])
     gigs_all = jread("gigs/gigs.json", {}).get("gigs", [])
-    gigs = [{k: g.get(k) for k in GIG_FIELDS} | {"desc": (g.get("desc") or "")[:400]} for g in gigs_all if g.get("visible")]
+    gigs = [{k: g.get(k) for k in GIG_FIELDS} | {"desc": (g.get("desc") or "")[:1500]} for g in gigs_all if g.get("visible")]
     gig_blocked = [{"title": g["title"], "url": g["url"], "platform": g["source"], "why": g.get("scam")}
                    for g in gigs_all if g.get("scam")][:40]
     roles_doc = jread("roles/roles.json", {})
@@ -640,7 +599,7 @@ def build():
                     "roles": list(C.ROLE_CATALOG), "gig_types": {k: v["label"] for k, v in C.GIG_CATEGORIES.items()},
                     "experience": C.EXPERIENCE},
         "goal": list(C.MONTHLY_GOAL_INR), "hours": C.HOURS_PER_WEEK,
-        **clients_view(),
+        "issues": jread("gigs/issues.json", {}).get("issues", []),
         "gigs": gigs, "gigs_updated": jread("gigs/gigs.json", {}).get("updated"),
         "roles": [r for r in roles_doc.get("roles", []) if recent(r)], "roles_updated": roles_doc.get("updated"),
         "max_age_days": C.MAX_JOB_AGE_DAYS,
@@ -711,7 +670,7 @@ def data(request: Request, fresh: int = 0):
 
 ALLOWED = {"role": {"queued", "saved", "applied", "interview", "offer", "rejected", "hidden", ""},
            "gig": {"saved", "bid", "contacted", "followed", "talking", "won", "done", "paid", "lost", "hidden", ""},
-           "client": {"contacted", "followed", "talking", "won", "paid", "lost", "hidden", ""},
+           "issue": {"saved", "working", "sent", "merged", "paid", "lost", "hidden", ""},
            "company": {"to contact", "contacted", "replied", "interview", "no reply", ""},
            "platform": {"not applied", "applied", "onboarding", "active", "rejected", ""}}
 

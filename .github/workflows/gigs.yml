@@ -67,9 +67,11 @@ jobs:
         continue-on-error: true
       - name: Find direct project posts
         run: python -m gigs.radar
-      - name: Find local clients (map → web check → score)
-        id: clients
-        run: python -m gigs.clients
+      - name: Find GitHub issues worth solving
+        id: issues
+        run: python -m gigs.issues
+        env:
+          GH_TOKEN: ${{ github.token }}      # public data only; the token just gives a higher request limit
         continue-on-error: true
       - name: Find entry-level jobs (alerts, careers pages, boards, job pages)
         id: roles
@@ -102,7 +104,7 @@ jobs:
           [ "${{ steps.levels.outcome }}" = "failure" ] && bad="$bad ai-levels"
           [ "${{ steps.roles.outcome }}" = "failure" ] && bad="$bad entry-level-jobs"
           [ "${{ steps.careers.outcome }}" = "failure" ] && bad="$bad big-company-careers"
-          [ "${{ steps.clients.outcome }}" = "failure" ] && bad="$bad local-clients"
+          [ "${{ steps.issues.outcome }}" = "failure" ] && bad="$bad github-issues"
           [ "${{ steps.packs.outcome }}" = "failure" ] && bad="$bad job-answers"
           [ "${{ steps.email.outcome }}" = "failure" ] && bad="$bad morning-email"
           if [ -n "$bad" ]; then echo "::error title=Part of the radar crashed::$bad (its data was not updated this run)"; exit 1; fi

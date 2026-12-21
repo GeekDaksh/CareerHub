@@ -1,4 +1,4 @@
-"""Morning email: jobs that fit, three businesses to message, follow-ups that are due, direct project posts.
+"""Morning email: jobs that fit, automation projects, GitHub issues, follow-ups that are due.
 Sent once a day by the gig workflow (first run after DIGEST_HOUR_IST). Needs GMAIL_ADDRESS + GMAIL_APP_PASSWORD.
   python -m notify.digest            (respects the once-a-day rule)
   python -m notify.digest --force    (send now)
@@ -46,13 +46,12 @@ def build(state, now=None):
     # answers are written only for the best matches, best first, so the newest packs are the day's picks
     ready = [apps[k] for k, v in sorted(packs.items(), key=lambda kv: -kv[1].get("at", 0)) if k in apps and not st("role:" + k)][:5]
     roles = [r for r in jload("roles/roles.json", {}).get("roles", []) if r.get("location_ok", True) and not st(f"role:{r['id']}")][:3]
-    clients = [c for c in jload("gigs/clients.json", {}).get("clients", [])
-               if (c.get("web") or {}).get("at") and not c["web"].get("site") and not st("client:" + c["id"])][:3]
+    issues = [x for x in jload("gigs/issues.json", {}).get("issues", []) if not st("issue:" + x["id"].split(":", 1)[1])][:3]
     posts = [g for g in jload("gigs/gigs.json", {}).get("gigs", []) if g.get("visible") and g.get("contact") and not st(f"gig:{g['id']}")]
-    due = [v for k, v in items.items() if k.startswith(("client:", "gig:")) and v.get("status") in ("contacted", "bid") and _days(v.get("updated"), now) >= 3]
+    due = [v for k, v in items.items() if k.startswith("gig:") and v.get("status") in ("contacted", "bid") and _days(v.get("updated"), now) >= 3]
     late = [v for k, v in items.items() if k.startswith("role:") and v.get("status") == "applied" and _days(v.get("updated"), now) >= 7]
     earned = sum(float(e.get("amount_inr", 0)) for e in tracker.get("earnings", []) if str(e.get("date", "")).startswith(month))
-    return {"ready": ready, "roles": roles, "clients": clients, "posts": posts[:3], "due": len(due), "late": len(late), "earned": earned}
+    return {"ready": ready, "roles": roles, "issues": issues, "posts": posts[:3], "due": len(due), "late": len(late), "earned": earned}
 
 
 def render(b, app_url):
@@ -67,10 +66,10 @@ def render(b, app_url):
 <p style="margin:0;color:#5b6170">Earned this month: ₹{b['earned']:,.0f}.{' Waiting for you: ' + e(' and ').join(todo) + '.' if todo else ''}</p>
 {sec("Jobs with answers ready", [li(j["title"], f"{j['company']} · {str(j.get('location') or '')[:60]}", j["url"]) for j in b["ready"]])}
 {sec("From job boards and alerts", [li(r["title"], f"{r.get('company') or ''} · {r.get('location') or ''} · {r.get('platform') or ''}", r["url"]) for r in b["roles"]])}
-{sec("Businesses to message today", [li(c["name"], f"{c['kind']} in {c['area']}, no website found. The message is ready in the app.") for c in b["clients"]])}
-{sec("Project posts you can answer directly", [li(g["title"], f"{g.get('company') or ''} · {g['source']}", g["url"]) for g in b["posts"]])}
+{sec("Automation and AI projects", [li(g["title"], f"{g.get('company') or g['source']}", g["url"]) for g in b["posts"]])}
+{sec("GitHub issues to solve", [li(x["title"], f"{x['repo']} · " + (f"${x['pay_usd']:,.0f}" if x["paid"] else "unpaid, builds your profile"), x["url"]) for x in b["issues"]])}
 <p style="margin-top:24px"><a href="{e(app_url)}" style="background:#2b4c9b;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Open Career Hub</a></p>
-<p style="color:#6b7180;font-size:12px;margin-top:18px">Sent by your Career Hub. Business data © OpenStreetMap contributors.</p></div>"""
+<p style="color:#6b7180;font-size:12px;margin-top:18px">Sent by your Career Hub.</p></div>"""
 
 
 def send(html_body, subject):
@@ -98,7 +97,7 @@ def main(force=False):
         return
     b = build(state)
     body = render(b, os.environ.get("APP_URL") or "https://dashboard.render.com")   # your Render link (repo variable APP_URL)
-    subject = f"Career Hub {now_ist.strftime('%d %b')}: {len(b['ready'])} jobs ready, {len(b['clients'])} businesses to message"
+    subject = f"Career Hub {now_ist.strftime('%d %b')}: {len(b['ready'])} jobs ready, {len(b['posts'])} projects"
     if send(body, subject):
         state["digest_last_day"], state["digest_last_ts"] = today, time.time()
         os.makedirs(os.path.join(DATA_DIR, "gigs"), exist_ok=True)

@@ -1,6 +1,7 @@
 """Paid project posts you can answer DIRECTLY: an email address in the post, or the company's own application page.
 Bidding sites and boards that make you register first are left out (Dec 2026: 201 of 206 gigs came from one bidding
-site with a median of 44 bids each, and brought no income). Local businesses: gigs/clients.py.
+site with a median of 44 bids each, and brought no income). Automation and AI work first; website-building jobs are left out
+(Daksh, Dec 2026). GitHub issues: gigs/issues.py.
 
   python -m gigs.radar          (reads/writes $DATA_DIR/gigs)
 """
@@ -62,6 +63,15 @@ GIG_TYPES = {"freelance", "contract", "part-time"}   # internships / full-time r
 MY_WORDS = sorted({w.lower() for w in C.PROFILE["skills"]} |
                   {w for w in C.GIG_CATEGORIES["tech"]["words"]} |
                   {w for w in C.GIG_CATEGORIES["ai_tasks"]["words"]})
+
+
+WEB_JOB = re.compile(r"\b(web ?sites?|wordpress|shopify|woocommerce|landing pages?|web ?design\w*|front[- ]?end|elementor|wix|squarespace|webflow|figma)\b", re.I)
+AUTO = re.compile(r"automat\w*|n8n|make\.com|zapier|workflow|\bapi\b|integrat\w*|scrap\w*|\bai\b|agent|llm|gpt|claude|bot\b|python|pipeline|webhook|\brag\b|machine learning|data", re.I)
+
+
+def basic_web(g):
+    """A plain website-building job: Daksh doesn't want these. 'Automate my Shopify orders' is fine."""
+    return bool(WEB_JOB.search(g["title"])) and not AUTO.search(g["title"])
 
 
 def norm(s):
@@ -214,6 +224,11 @@ def score(g):
     elif el == "blocked":
         s -= 100
 
+    if re.search(r"automat|n8n|make\.com|zapier|ai agent|scrap|workflow|chatbot", text):
+        s += 15; why.append("automation")
+    if isinstance(g.get("replies"), int):
+        s += 8 if g["replies"] <= 3 else -8 if g["replies"] > 15 else 0
+        why.append(f"{g['replies']} replies")
     m = match_project(text)
     if m:
         s += 5
@@ -288,6 +303,8 @@ def contact(g):
         return {"kind": "email", "to": a}
     if g["source"] in DIRECT:
         return {"kind": "apply", "to": g["url"]}
+    if g["source"].endswith(" forum"):
+        return {"kind": "forum", "to": g["url"]}          # you answer in the post (a free forum account)
     if g["source"].startswith(("HN", "Hacker")):
         for u in re.findall(r"https?://[^\s<>\"')\]]+", g.get("desc") or ""):
             d = trust.domain(u)
@@ -319,6 +336,7 @@ def company_contracts():
 # ---------------------------------------------------------------- main
 def collect(state, health):
     jobs = [
+        ("Automation forums", lambda: S.forums(C.FORUMS, C.FORUM_DAYS)),
         ("Company sites", company_contracts),
         ("RemoteOK", S.remoteok),
         ("Himalayas", S.himalayas),
@@ -368,7 +386,7 @@ def run():
     for g in raw:
         if not g.get("id") or not g.get("title") or not g.get("url"):
             continue
-        if g.get("posted") and NOW - g["posted"] > (45 * 86400 if g["source"] in DIRECT or g["source"].startswith("HN") else max_age):
+        if g.get("posted") and NOW - g["posted"] > (45 * 86400 if g["source"] in DIRECT or g["source"].startswith("HN") or g["source"].endswith(" forum") else max_age):
             continue
         k = norm(g["title"]) + "|" + norm(g.get("company"))
         if k in keys and g["id"] not in gigs:
@@ -378,6 +396,8 @@ def run():
         seen[g["id"]] = g["first_seen"]
         g["eligibility"] = eligibility(g)
         g["category"] = category(g)
+        if g["source"].endswith(" forum") and AUTO.search(f"{g['title']} {g.get('desc', '')[:600]}"):
+            g["category"] = "tech"
         g["scam"], allowed_note = FB.apply(g, scam_flags(g), lessons)
         g["pay_inr"] = pay_inr(g)
         g["pay_text"] = pay_text(g)
@@ -393,7 +413,7 @@ def run():
         elif g["scam"] and g["trust"]["verdict"] != "risky":
             g["trust"] = {**g["trust"], "verdict": "risky", "score": -5, "warn": g["scam"] + g["trust"]["warn"]}
         g["contact"] = contact(g)
-        g["visible"] = (g["eligibility"] != "blocked" and not g["scam"] and g["category"] != "other" and g["contact"] is not None
+        g["visible"] = (g["eligibility"] != "blocked" and not g["scam"] and g["category"] in ("tech", "ai_tasks") and not basic_web(g) and g["contact"] is not None
                         # job boards: only contract / part-time / freelance here; full-time roles go to Career
                         and (not board or g["work_type"] in GIG_TYPES)
                         and not (board and g["level"] == "senior")

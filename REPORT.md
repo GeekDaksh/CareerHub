@@ -270,5 +270,11 @@ Daksh has four buttons: **Report scam**, **Not a scam**, **It's senior** and **I
 **Answers before you apply** (`careers/pack.py`): cover note, 'why this role' and 'a project you're proud of' for the best new matches. The AI gets the public post and the project list in config.py, not the resume. A draft with a number that isn't in those texts, or a claim of years of experience, is refused.
 - Not measured yet: how many businesses reply, and how good the answers read. Both need real use.
 
+## 9k. Freelance changed again: automation projects and GitHub issues (2026-12-22)
+Daksh doesn't want website work, so the local-business part of 9j (`gigs/clients.py`) was removed the same day.
+- `gigs/sources.py: forums()`: hiring boards of automation communities; posts by people selling their own services are dropped.
+- `gigs/issues.py`: a paid issue needs a project with 100+ stars, 180+ days old, worked on in the last 45 days, a named amount (issue title, label or the bounty bot, never a commenter) and no linked pull request. Unpaid issues need 500+ stars.
+- Why so strict: a search for open issues labelled 'bounty' mostly returned throwaway repos.
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

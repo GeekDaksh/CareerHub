@@ -178,19 +178,17 @@ GIG_QUERIES = {
     "ai_tasks": ["AI trainer", "data annotation", "LLM evaluation"],
 }
 
-# Direct clients (gigs/clients.py): areas in priority order → (south, west, north, east)
-CLIENT_AREAS = {
-    "Virar": (19.43, 72.76, 19.50, 72.85), "Nalasopara": (19.40, 72.77, 19.43, 72.86), "Vasai": (19.33, 72.77, 19.40, 72.87),
-    "Mira Road": (19.26, 72.84, 19.32, 72.89), "Borivali": (19.21, 72.82, 19.26, 72.88), "Kandivali": (19.19, 72.82, 19.21, 72.88),
-    "Malad": (19.16, 72.81, 19.19, 72.88), "Andheri": (19.09, 72.81, 19.16, 72.88), "Bandra": (19.04, 72.81, 19.09, 72.86),
-    "Thane": (19.17, 72.94, 19.27, 73.00), "Powai and Ghatkopar": (19.07, 72.88, 19.14, 72.94), "Dadar": (19.00, 72.81, 19.04, 72.87),
-    "South Mumbai": (18.90, 72.80, 19.00, 72.86), "Navi Mumbai": (19.00, 72.98, 19.17, 73.07),
-    "Pune West": (18.50, 73.73, 18.62, 73.84), "Pune": (18.48, 73.84, 18.57, 73.95),
-}
-CLIENT_AREAS_PER_RUN = 8
-CLIENT_MAX_SECONDS = 480           # stop asking the map after 8 minutes, so slow servers can't use up the whole run
-CLIENT_AREA_DAYS = 14              # re-read an area every two weeks (the map changes slowly; free servers, be polite)
-CLIENT_WEB_CHECKS_PER_RUN = 60     # web searches per run: "does this business already have its own site?"
+# Hiring boards of automation / AI-app communities (public JSON; robots.txt is checked on every run). Checked live 2026-12-22.
+FORUMS = [   # name, site, category slug, category id
+    ("n8n forum", "community.n8n.io", "jobs", 13), ("Make forum", "community.make.com", "hire-a-pro", 50),
+    ("Make forum", "community.make.com", "hire-help", 74), ("Activepieces forum", "community.activepieces.com", "marketplace", 8),
+    ("Streamlit forum", "discuss.streamlit.io", "jobs", 24), ("Bubble forum", "forum.bubble.io", "jobs-freelance", 13),
+]
+FORUM_DAYS = 45
+# GitHub issues (gigs/issues.py)
+ISSUE_MIN_STARS_PAID = 100         # fewer stars than this and a 'bounty' is too often bait
+ISSUE_MIN_STARS = 500
+ISSUES_SHOWN = 80
 
 # Your time: under 8 hours/week -> favour small, well-paid tasks
 HOURS_PER_WEEK = 8

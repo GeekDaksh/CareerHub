@@ -252,20 +252,20 @@ dialog.sheet{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:
 <script>
 "use strict";
 let D = null;
-const S = {ws: "jobs", tab: "foryou", f: {}, sel: {}, sent: {}, draft: {}, lang: "en"};
+const S = {ws: "jobs", tab: "foryou", f: {}, sel: {}, sent: {}, draft: {}};
 const NAV = {jobs: "Jobs", apps: "Applications", freelance: "Freelance", me: "Me"};
 const TABS = {
   jobs: [["foryou", "For you"], ["new", "New"], ["all", "All"], ["boards", "Job boards"], ["saved", "Saved"]],
   apps: [["apps", "Applications"]],
-  freelance: [["contact", "To contact"], ["posts", "Project posts"], ["progress", "In progress"], ["money", "Money"]],
-  me: [["resumes", "Resumes"], ["answers", "My answers"], ["offer", "My offer"], ["startups", "Startup contacts"], ["companies", "Companies"],
+  freelance: [["posts", "Projects"], ["issues", "GitHub issues"], ["progress", "In progress"], ["money", "Money"]],
+  me: [["resumes", "Resumes"], ["answers", "My answers"], ["startups", "Startup contacts"], ["companies", "Companies"],
        ["sites", "Job sites"], ["settings", "Settings"], ["safety", "Safety"], ["status", "Status"]],
 };
-const OWNER_ONLY = {freelance: 1, "me/offer": 1, "me/startups": 1};
+const OWNER_ONLY = {freelance: 1, "me/startups": 1};
 const isOwner = () => !D || !D.user || D.user.owner;
 const tabsOf = (ws) => TABS[ws].filter(([k]) => isOwner() || !(OWNER_ONLY[ws] || OWNER_ONLY[ws + "/" + k]));
 const OLD = {"career/today": "jobs/foryou", "career/big": "jobs/foryou", "career/jobs": "jobs/boards", "career/resumes": "me/resumes", "career/apps": "apps/apps",
-  "career/companies": "me/startups", "career/sites": "me/sites", "freelance/today": "freelance/contact", "freelance/gigs": "freelance/posts",
+  "career/companies": "me/startups", "career/sites": "me/sites", "freelance/today": "freelance/posts", "freelance/contact": "freelance/posts", "freelance/gigs": "freelance/posts",
   "freelance/pipe": "freelance/progress", "freelance/earn": "freelance/money", settings: "me/settings", safety: "me/safety", status: "me/status"};
 const wide = () => matchMedia("(min-width:960px)").matches;
 
@@ -514,7 +514,7 @@ function shortlist() {                                // grouped once per data l
   return memo.list;
 }
 const COUNT = {"jobs/foryou": () => shortlist().length, "jobs/new": () => shortlist().filter(isNew).length, "jobs/saved": () => savedRoles().length,
-  "freelance/contact": () => toContact().length, "freelance/posts": () => openPosts().length, "freelance/progress": () => inProgress().length};
+  "freelance/posts": () => openPosts().length, "freelance/issues": () => openIssues().length, "freelance/progress": () => inProgress().length};
 const savedRoles = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && (["saved", "queued"].includes(v.status) || (S.keep || {})[k.slice(5)]) && v.meta);
 const place = (j) => j.reach === "abroad" ? `${city(j.location)}, ${(VISA[j.visa] || VISA.unknown)[1]}` : j.reach === "remote-open" ? "Remote" : j.reach === "remote-unclear" ? "Remote, check country"
   : (j.cities || [city(j.location)]).slice(0, 2).join(", ") + ((j.cities || []).length > 2 ? ` and ${j.cities.length - 2} more` : "");
@@ -577,7 +577,7 @@ function detail() {
   const k = S.sel[S.ws]; if (!k) return;
   const i = k.indexOf(":"), kind = k.slice(0, i), id = k.slice(i + 1);
   if (kind === "job") jobDetail(id, k); else if (kind === "role") paint(roleDetail(byId(D.roles, id)), k);
-  else if (kind === "client") paint(clientDetail(byId(D.clients, id)), k); else if (kind === "gig") paint(postDetail(byId(D.gigs, id)), k);
+  else if (kind === "issue") paint(issueDetail(byId(D.issues, id)), k); else if (kind === "gig") paint(postDetail(byId(D.gigs, id)), k);
 }
 const asked = (key, meta, q, yes, s) => S.sent[key] ? `<div class="ask" role="status"><b>${q}</b><button class="primary" data-act="${yes}" data-key="${esc(key)}" data-s="${s}" data-meta='${esc(meta)}'>Yes, done</button><button class="ghost" data-act="notyet" data-key="${esc(key)}">Not yet</button></div>` : "";
 ACT.notyet = (d) => { delete S.sent[d.key]; detail(); };
@@ -713,35 +713,46 @@ function appsView() {
 const mover = (k, s, opts) => `<select class="sel" aria-label="Stage" data-change="move" data-key="${esc(k)}">${opts.map(([v, l]) => `<option value="${v}" ${v === s ? "selected" : ""}>${l}</option>`).join("")}</select>`;
 ACT.peek = (d) => { S.sel.jobs = "job:" + d.id; go("jobs", "foryou"); if (!wide()) { S.sel.jobs = "job:" + d.id; detail(); } };
 
-/* ---------- FREELANCE: direct clients ---------- */
+/* ---------- FREELANCE: automation projects and GitHub issues ---------- */
 const FU1 = 3, FU2 = 7;                                  // days: one follow-up after 3, then closed after 7 more
-const OPENP = ["", "saved"];
-const toContact = () => (D.clients || []).filter((c) => OPENP.includes(st("client:" + c.id)));
+const OPENP = ["", "saved"], WORK = /^(gig|issue):/;
+const ik = (x) => "issue:" + x.id.split(":")[1];
 const openPosts = () => (D.gigs || []).filter((g) => g.contact && OPENP.includes(st("gig:" + g.id)));
-const inProgress = () => Object.entries(T()).filter(([k, v]) => /^(client|gig):/.test(k) && ["contacted", "bid", "followed", "talking", "won", "done"].includes(v.status) && v.meta && !(v.status === "followed" && daysSince(v.updated) > FU2));
-const dueFollow = () => inProgress().filter(([, v]) => ["contacted", "bid"].includes(v.status) && daysSince(v.updated) >= FU1);
-const sentWeek = () => Object.entries(T()).filter(([k, v]) => /^(client|gig):/.test(k) && ["contacted", "bid", "followed", "talking", "won"].includes(v.status) && Date.parse(v.updated) > weekAgo()).length;
+const openIssues = () => (D.issues || []).filter((x) => OPENP.includes(st(ik(x))));
+const inProgress = () => Object.entries(T()).filter(([k, v]) => WORK.test(k) && ["contacted", "bid", "followed", "talking", "won", "done", "working", "sent", "merged"].includes(v.status) && v.meta && !(v.status === "followed" && daysSince(v.updated) > FU2));
+const dueFollow = () => inProgress().filter(([k, v]) => k.startsWith("gig:") && ["contacted", "bid"].includes(v.status) && daysSince(v.updated) >= FU1);
+const sentWeek = () => Object.entries(T()).filter(([k, v]) => WORK.test(k) && ["contacted", "bid", "followed", "talking", "won", "sent", "merged"].includes(v.status) && Date.parse(v.updated) > weekAgo()).length;
 const monthEarned = () => { const m = new Date().toISOString().slice(0, 7); return (D.tracker.earnings || []).filter((e) => String(e.date).startsWith(m)).reduce((a, e) => a + Number(e.amount_inr || 0), 0); };
-const cMeta = (c) => ({title: c.name, company: c.kind, url: c.map, platform: "Local business", location: c.area, phone: c.phone || "", email: c.email || ""});
 const gMeta = (g) => ({title: g.title, company: g.company || "", url: g.url, platform: g.source, location: "", email: g.contact?.kind === "email" ? g.contact.to : ""});
+const usd = (v) => "$" + Math.round(v).toLocaleString("en-US");
+const HOW = {email: '<span class="tA">email in the post</span>', apply: "their own form", forum: "reply on the forum"};
 function freeView() {
   const q = (S.f.q || "").toLowerCase().trim(), n = S.n || 40, tab = S.tab;
   if (tab === "progress") return bar("Freelance") + progressView();
   if (tab === "money") return bar("Freelance") + moneyView();
-  const w = sentWeek(), due = dueFollow();
-  if (tab === "posts") {
-    const rows = openPosts().filter((g) => hit(q, g.title, g.company, g.desc));
-    return bar("Freelance", findBox("Search posts")) + `<p class="lead">Contract and part-time work where you write to the company directly. No bidding sites, nothing to join.</p>` +
-      panes(() => rows.slice(0, n).map((g) => item("gig:" + g.id, esc(g.title), `${esc(g.company || g.source)} · ${g.contact.kind === "email" ? '<span class="tA">email in the post</span>' : "their own form"}${g.pay_text ? " · " + esc(g.pay_text) : ""} · ${esc(ago(g.posted || g.first_seen))}${g.eligibility === "check" ? ' · <span class="tC">ask if India is fine</span>' : ""}`, g.score, numCls(g.score))).join(""), rows.slice(0, n).map((g) => "gig:" + g.id),
-        "No direct posts right now. New ones are looked for with every update.");
+  const more = (rows) => rows.length > n ? `<button class="more" data-act="morerows">Show more (${rows.length - n} left)</button>` : "";
+  if (tab === "issues") {
+    const rows = openIssues().filter((x) => (!S.f.pyonly || x.language === "Python") && hit(q, x.title, x.repo, x.about, x.body)), paid = rows.filter((x) => x.paid), free = rows.filter((x) => !x.paid), list = paid.concat(free).slice(0, n);
+    const row = (x) => item("issue:" + x.id, esc(x.title), `${esc(x.repo)} · ${x.stars.toLocaleString("en-IN")} stars · ${plural(x.comments, "comment")} · ${esc(ago(x.posted))}`, x.paid ? usd(x.pay_usd) : "Unpaid", x.paid ? "tA" : "w");
+    return bar("Freelance", findBox("LLM, scraper, repo name")) + `<p class="lead">Open issues with no fix sent yet, in active projects. <b>${paid.length}</b> of them pay. Unpaid ones build public proof of work you can show clients and recruiters.</p>` +
+      panes(() => list.map((x, i) => (i === 0 || list[i - 1].paid !== x.paid ? `<div class="group">${x.paid ? "Paid" : "Unpaid, builds your profile"}</div>` : "") + row(x)).join("") + more(rows), list.map((x) => "issue:" + x.id), q ? "Nothing matches. Clear the search." : "No issues yet. They're looked for with every update.");
   }
-  const areas = [...new Set((D.clients || []).map((c) => c.area))], fA = fsel("area", areas), info = D.clients_info || {};
-  const rows = toContact().filter((c) => fA.includes(c.area) && (!S.f.wa || c.mobile) && hit(q, c.name, c.kind, c.area));
-  return bar("Freelance", findBox("Clinic, cafe, Borivali", areas.length > 0)) + (S.panel && areas.length ? `<div class="filters"><div class="frow" data-all='${esc(JSON.stringify(areas))}'><span class="lab">Area</span>${chips(areas, fA, "area")}</div><div class="frow"><span class="lab">Show</span>${tog("wa", "Only mobile numbers")}</div></div>` : "") +
-    `<p class="lead">You've messaged <b>${w}</b> this week. ${w >= 10 ? "That's your target of 10." : `${10 - w} more to reach 10.`} Earned this month: <b>${inr(monthEarned())}</b>.${due.length ? ` <button class="mini" data-tab="progress">${plural(due.length, "follow-up")} due</button>` : ""}</p>
-    ${D.offer && !(D.offer.price && D.offer.portfolio) ? `<p class="note">Your messages have no ${[D.offer.price ? "" : "price", D.offer.portfolio ? "" : "link to your work"].filter(Boolean).join(" and no ")} yet. <button class="mini" data-act="goto" data-to="me/offer">Add it once</button></p>` : ""}` +
-    panes(() => rows.slice(0, n).map((c) => item("client:" + c.id, esc(c.name), `${esc(c.kind[0].toUpperCase() + c.kind.slice(1))} · ${esc(c.area)} · no website found`, c.mobile ? "WhatsApp" : c.phone ? "Call" : "Email", "w")).join("") + (rows.length > n ? `<button class="more" data-act="morerows">Show more (${rows.length - n} left)</button>` : ""), rows.slice(0, n).map((c) => "client:" + c.id),
-      q || S.f.wa || fA.length < areas.length ? "Nothing matches. Clear the search or widen the filters." : `The first list is being prepared${info.unchecked ? `: ${info.unchecked} businesses found, and each is being checked for a website` : ""}. It fills by itself with the next updates.`);
+  const w = sentWeek(), due = dueFollow(), rows = openPosts().filter((g) => hit(q, g.title, g.company, g.source, g.desc));
+  return bar("Freelance", findBox("n8n, agent, Python")) + `<p class="lead">Automation and AI work posted by people who need it done. You've answered <b>${w}</b> this week. Earned this month: <b>${inr(monthEarned())}</b>.${due.length ? ` <button class="mini" data-tab="progress">${plural(due.length, "follow-up")} due</button>` : ""}</p>` +
+    panes(() => rows.slice(0, n).map((g) => item("gig:" + g.id, esc(g.title), `${esc(g.company || g.source)} · ${HOW[g.contact.kind]}${g.pay_text ? " · " + esc(g.pay_text) : ""} · ${esc(ago(g.posted || g.first_seen))}${Number.isFinite(g.replies) ? " · " + plural(g.replies, "reply", "replies") : ""}`, g.score, numCls(g.score))).join("") + more(rows), rows.slice(0, n).map((g) => "gig:" + g.id),
+      q ? "Nothing matches. Clear the search." : "No open projects right now. New ones are looked for with every update.");
+}
+function issueDetail(x) {
+  if (!x) return "<p>This issue is no longer listed.</p>";
+  const key = ik(x), meta = JSON.stringify({title: x.title, company: x.repo, url: x.url, platform: "GitHub issue", location: x.paid ? usd(x.pay_usd) : "unpaid"}), s = st(key);
+  const brief = `Help me fix this GitHub issue: ${x.url}\nProject: ${x.repo}\n\n1. Read the issue, every comment, and the project's CONTRIBUTING file. Tell me if someone is already on it, or if the project doesn't accept AI-assisted fixes. If so, stop.\n2. Explain the problem and your plan to me in simple words, and wait for my yes.\n3. Make the smallest fix that solves it, add a test, and run the project's own tests.\n4. Explain every changed line so I can answer the maintainer's questions.\n5. Write the pull request text, and say in it that I used AI help. Don't open the pull request or post a comment. I will check it and do that myself.`;
+  return `<p class="dim">${esc(x.repo)} · ${x.stars.toLocaleString("en-IN")} stars${x.language ? " · " + esc(x.language) : ""}</p><h2>${esc(x.title)}</h2>
+    <div class="acts"><button class="primary" data-act="copy" data-from="brief">Copy the brief for Claude</button><button class="ghost ${s === "working" ? "isQ" : ""}" aria-pressed="${s === "working"}" data-act="sent" data-key="${esc(key)}" data-s="working" data-meta='${esc(meta)}'>I'm working on it</button>
+      <a class="ghost" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button class="ghost" data-act="sent" data-key="${esc(key)}" data-s="hidden" data-meta='${esc(meta)}'>Not for me</button></div>
+    <ul class="why" style="margin-top:14px"><li><span>Pay</span><div>${x.paid ? `${usd(x.pay_usd)} named on the issue. It's paid only if your fix is accepted, so check the terms first` : "None. It's public proof that you can fix real code"}</div></li>
+      <li><span>Project</span><div>${esc(x.about || "No description")}</div></li><li><span>Others</span><div>${plural(x.comments, "comment")} and no linked fix when last checked</div></li></ul>
+    <h3>The brief</h3><p class="dim small">Paste it into a new Claude chat. Claude prepares the fix, and you check it and send it.</p><textarea class="msg" id="brief" aria-label="Brief for Claude">${esc(brief)}</textarea>
+    <h3>What the issue says</h3><div class="desc">${esc(x.body || "No text. Open it on GitHub.")}</div>`;
 }
 function sendBox(key, text, subject, ch) {                 // ch: {mobile, phone, email}
   const draft = S.draft[key] ?? text;
@@ -758,29 +769,16 @@ ACT.send = (d) => {                                       // opens YOUR app with
   ACT.opened({key: d.key});
 };
 document.addEventListener("input", (e) => { if (e.target.id === "msg") S.draft[e.target.dataset.k] = e.target.value; });
-ACT.sent = (d) => { delete S.draft[d.key]; return mark(d.key, d.s, d.meta && d.meta !== "null" ? JSON.parse(d.meta) : undefined, d.s === "contacted" ? "Noted. You'll be reminded in 3 days" : d.s === "hidden" ? "Removed from your list" : "Saved"); };
-ACT.lang = (d) => { S.lang = d.v; delete S.draft[d.key]; detail(); };
-function clientDetail(c) {
-  if (!c) return "<p>This business is no longer listed.</p>";
-  const key = "client:" + c.id, meta = JSON.stringify(cMeta(c)), g = "https://www.google.com/search?q=" + encodeURIComponent(`${c.name} ${c.area}`);
-  return `<p class="dim">${esc(c.kind[0].toUpperCase() + c.kind.slice(1))} · ${esc(c.address ? c.address + ", " + c.area : c.area)}</p><h2 dir="auto">${esc(c.name)}</h2>
-    <h3>1. Check it yourself</h3><p class="dim">A web search found no website for them, but a search can miss one.</p>
-    <div class="row"><a class="mini" href="${esc(g)}" target="_blank" rel="noopener noreferrer">Look them up on Google</a><button class="mini" data-act="sent" data-key="${esc(key)}" data-s="hidden" data-meta='${esc(meta)}'>They have a website, or it's closed</button></div>
-    <h3>2. Send this message</h3>
-    <div class="seg" role="group" aria-label="Language">${[["en", "English"], ["hi", "Hinglish"]].concat(c.phone ? [["call", "What to say on a call"]] : []).map(([v, l]) => `<button data-act="lang" data-key="${esc(key)}" data-v="${v}" aria-pressed="${S.lang === v}">${l}</button>`).join("")}</div>
-    ${sendBox(key, c.msg[S.lang] || c.msg.en, c.msg.subject, c)}
-    ${asked(key, meta, "Did you send it?", "sent", "contacted")}
-    <h3>3. What happens next</h3><p class="dim">You get a reminder to follow up once, 3 days later. If they say yes, make the sample page with Claude and move them to Talking. If they say no, remove them and don't message again.</p>
-    ${c.hours ? `<p class="small dim">Open: ${esc(c.hours)}</p>` : ""}<p class="small dim"><a href="${safeUrl(c.map)}" target="_blank" rel="noopener noreferrer">On the map</a>. Business data © OpenStreetMap contributors.</p>`;
-}
+ACT.sent = (d) => { delete S.draft[d.key]; return mark(d.key, d.s, d.meta && d.meta !== "null" ? JSON.parse(d.meta) : undefined, d.s === "contacted" ? "Noted. You'll be reminded in 3 days" : d.s === "working" ? "Moved to In progress" : d.s === "hidden" ? "Removed from your list" : "Saved"); };
 function postDetail(g) {
   if (!g) return "<p>This post is no longer listed.</p>";
   const key = "gig:" + g.id, meta = JSON.stringify(gMeta(g)), mail = g.contact?.kind === "email", ai = g.ai || {};
   return `<p class="dim">${esc(g.company || "")} · ${esc(g.source)}</p><h2>${esc(g.title)}</h2>
     ${ai.summary ? `<p>${esc(ai.summary)}</p>` : ""}
-    ${mail && ai.proposal ? `<h3>Your email</h3>${sendBox(key, ai.proposal, "About your post: " + g.title, {email: g.contact.to})}` : `<div class="acts"><a class="primary" href="${safeUrl(mail ? g.url : g.contact.to)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(key)}">${mail ? "Open the post" : "Open their form"}</a>${mail ? `<button class="ghost" data-act="copy" data-t="${esc(g.contact.to)}">Copy ${esc(g.contact.to)}</button>` : ""}</div>
+    ${mail && ai.proposal ? `<h3>Your email</h3>${sendBox(key, ai.proposal, "About your post: " + g.title, {email: g.contact.to})}` : `<div class="acts"><a class="primary" href="${safeUrl(mail ? g.url : g.contact.to)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(key)}">${mail ? "Open the post" : g.contact.kind === "forum" ? "Open the post to reply" : "Open their form"}</a>${mail ? `<button class="ghost" data-act="copy" data-t="${esc(g.contact.to)}">Copy ${esc(g.contact.to)}</button>` : ""}</div>
       ${ai.proposal ? `<h3>A draft you can paste</h3><textarea class="msg" id="msg" data-k="${esc(key)}" aria-label="Draft">${esc(S.draft[key] ?? ai.proposal)}</textarea><button class="mini" data-act="copy" data-from="msg">Copy</button>` : ""}`}
     ${asked(key, meta, "Did you send it?", "sent", "contacted")}
+    ${g.contact.kind === "forum" ? '<p class="dim small">You reply under the post, which needs a free account on that forum. No fee and no bidding credits.</p>' : ""}
     <h3>At a glance</h3><ul class="why"><li><span>Pay</span><div>${esc(g.pay_text || "Not stated. Ask before you start")}</div></li>${ai.est_hours ? `<li><span>Time</span><div>About ${esc(ai.est_hours)} hours (AI estimate)</div></li>` : ""}
       <li><span>India</span><div>${g.eligibility === "ok" ? "Open to India or worldwide" : "Not stated. Ask first"}</div></li><li><span>Posted</span><div>${esc(ago(g.posted || g.first_seen))}</div></li></ul>
     ${(ai.red_flags || []).map((x) => `<p class="flag warn">${esc(x)}</p>`).join("")}
@@ -788,15 +786,15 @@ function postDetail(g) {
     <div class="acts"><button class="ghost" data-act="sent" data-key="${esc(key)}" data-s="hidden" data-meta='${esc(meta)}'>Not for me</button><button class="mini warnbtn" data-act="fb" data-kind="gig" data-id="${esc(g.id)}" data-v="scam">Report as a scam</button></div>`;
 }
 function progressView() {
-  const P = inProgress(), due = dueFollow().map(([k]) => k), grp = [["Follow up now", P.filter(([k]) => due.includes(k))], ["Waiting for a reply", P.filter(([k, v]) => ["contacted", "bid", "followed"].includes(v.status) && !due.includes(k))],
-    ["Talking", P.filter(([, v]) => v.status === "talking")], ["Won, work to do", P.filter(([, v]) => ["won", "done"].includes(v.status))]];
-  const opts = [["contacted", "Message sent"], ["followed", "Followed up"], ["talking", "Talking"], ["won", "Won"], ["lost", "Said no"]];
-  const fu = (k, v) => { const c = k.startsWith("client:") && byId(D.clients || [], k.slice(7)); return c ? c.msg["follow_" + (S.lang === "hi" ? "hi" : "en")] : `Hello, ${D.profile.first_name} here. I wrote a few days ago about "${v.meta.title}". Is it still open? I can start this week.`; };
-  return grp.map(([l, rows], i) => i === 0 && !rows.length ? "" : `<section class="stagebox"><h2>${l} (${rows.length})</h2>${rows.length ? `<div class="list">${rows.map(([k, v]) => { const m = v.meta, wa = /^\+91[6-9]\d{9}$/.test(m.phone || "");
-    return `<div class="line"><div><div class="t" dir="auto">${esc(m.title)}</div><div class="s">${esc([m.company, m.location, m.platform].filter(Boolean).join(" · "))} · last step ${agoDays(v.updated)}</div></div><div class="row">
-      ${i === 0 ? `${wa ? `<a class="mini" href="https://wa.me/${m.phone.slice(1)}?text=${encodeURIComponent(fu(k, v))}" target="_blank" rel="noopener noreferrer">Follow up on WhatsApp</a>` : m.email ? `<a class="mini" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Following up")}&body=${encodeURIComponent(fu(k, v))}">Follow up by email</a>` : `<button class="mini" data-act="copy" data-t="${esc(fu(k, v))}">Copy follow-up</button>`}<button class="mini" data-act="move" data-key="${esc(k)}" data-s="followed">Sent</button>` : ""}
-      ${v.status === "won" || v.status === "done" ? `<button class="primary" data-act="paid" data-key="${esc(k)}">I got paid</button>` : ""}${mover(k, v.status === "bid" ? "contacted" : v.status === "done" ? "won" : v.status, opts)}</div></div>`; }).join("")}</div>` : `<p class="empty">Nothing here yet.</p>`}</section>`).join("") +
-    '<p class="small dim">A business that stays silent for 7 days after your follow-up leaves this list by itself.</p>';
+  const P = inProgress(), due = dueFollow().map(([k]) => k), isI = (k) => k.startsWith("issue:"), of = (...x) => P.filter(([k, v]) => x.includes(v.status) && !due.includes(k));
+  const grp = [["Follow up now", P.filter(([k]) => due.includes(k))], ["Waiting for a reply", of("contacted", "bid", "followed", "sent")], ["Talking", of("talking")], ["Work to do", of("won", "done", "working")], ["Merged", of("merged")]];
+  const gigS = [["contacted", "Message sent"], ["followed", "Followed up"], ["talking", "Talking"], ["won", "Won"], ["lost", "Said no"]], issS = [["working", "Working on it"], ["sent", "Fix sent"], ["merged", "Merged"], ["lost", "Closed"]];
+  const fu = (v) => `Hello, ${D.profile.first_name} here. I wrote a few days ago about "${v.meta.title}". Is it still open? I can start this week.`;
+  return grp.map(([l, rows], i) => [0, 4].includes(i) && !rows.length ? "" : `<section class="stagebox"><h2>${l} (${rows.length})</h2>${rows.length ? `<div class="list">${rows.map(([k, v]) => { const m = v.meta;
+    return `<div class="line"><div><div class="t" dir="auto"><a href="${safeUrl(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a></div><div class="s">${esc([m.company, m.platform, m.location].filter(Boolean).join(" · "))} · last step ${agoDays(v.updated)}</div></div><div class="row">
+      ${i === 0 ? `${m.email ? `<a class="mini" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Following up")}&body=${encodeURIComponent(fu(v))}">Follow up by email</a>` : `<button class="mini" data-act="copy" data-t="${esc(fu(v))}">Copy follow-up</button>`}<button class="mini" data-act="move" data-key="${esc(k)}" data-s="followed">Sent</button>` : ""}
+      ${["won", "done"].includes(v.status) || (v.status === "merged" && m.location !== "unpaid") ? `<button class="primary" data-act="paid" data-key="${esc(k)}">I got paid</button>` : ""}${mover(k, v.status === "bid" ? "contacted" : v.status === "done" ? "won" : v.status, isI(k) ? issS : gigS)}</div></div>`; }).join("")}</div>` : `<p class="empty">Nothing here yet.</p>`}</section>`).join("") +
+    '<p class="small dim">A project that stays silent for 7 days after your follow-up leaves this list by itself.</p>';
 }
 ACT.paid = (d) => { const v = T()[d.key]; S.payKey = d.key; openDlg(`<h2>Payment from ${esc(v.meta.title)}</h2><p class="sub">This logs it under Money and closes the job.</p><div class="formrow"><label class="field">Amount in rupees<input id="eAmt" type="number" inputmode="numeric" min="1"></label><label class="field">Date<input id="eDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label></div><div class="acts"><button class="primary" data-act="paidsave">Save</button><button class="ghost" data-act="close">Cancel</button></div>`); };
 ACT.paidsave = async () => {
@@ -818,12 +816,8 @@ function moneyView() {
 const answersPage = () => `<div class="page-head"><h2>My answers</h2><p>Fill these in once. Claude uses them when you ask it to fill a form. Private to your profile.</p></div>
   <div class="formrow">${(D.answer_fields || []).map((k) => `<label class="field">${esc(LABELS[k] || k)}<input data-ans="${k}" maxlength="300" value="${esc((D.answers || {})[k] || "")}"></label>`).join("")}</div>
   <div class="acts"><button class="primary" data-act="saveanswers">Save answers</button></div>`;
-const offerPage = () => `<div class="page-head"><h2>My offer</h2><p>This goes into every message to a local business. Leave a box empty and the message leaves it out.</p></div>
-  <div class="formrow"><label class="field">Price for a one-page website, in rupees<input id="oPrice" inputmode="numeric" maxlength="7" value="${esc(D.offer?.price || "")}"></label><label class="field">Link to your work<input id="oLink" type="url" maxlength="200" placeholder="https://" value="${esc(D.offer?.portfolio || "")}"></label></div>
-  <div class="acts"><button class="primary" data-act="saveoffer">Save offer</button></div>`;
-ACT.saveoffer = async () => { try { await post("/api/offer", {price: $("#oPrice").value, portfolio: $("#oLink").value}); toast("Saved. Every message now uses it"); await load(true); } catch (e) { let m = "Couldn't save"; try { m = JSON.parse(e.message).detail || m; } catch (_) {} toast(m, true); } };
 const companiesPage = () => { const C = D.careers || {rows: []}; return `<div class="page-head"><h2>Companies</h2><p>${plural(C.companies?.length || 0, "company", "companies")} checked with every update. Add any that's missing.</p></div>${companyPanel(C)}${learnPanel(C.learn || {})}`; };
-const PAGES_ME = {resumes: () => careerResumes(), answers: answersPage, offer: offerPage, startups: () => careerCompanies(), companies: companiesPage, sites: () => careerSites(), settings: () => pageSettings(), safety: () => pageSafety(), status: () => pageStatus()};
+const PAGES_ME = {resumes: () => careerResumes(), answers: answersPage, startups: () => careerCompanies(), companies: companiesPage, sites: () => careerSites(), settings: () => pageSettings(), safety: () => pageSafety(), status: () => pageStatus()};
 const meView = () => `<div class="bar"><h1>Me</h1></div><div class="me"><nav aria-label="Me">${tabsOf("me").map(([k, l]) => `<button data-tab="${k}" ${k === S.tab ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav><div>${PAGES_ME[S.tab]()}</div></div>`;
 
 const isStartupTier = (t) => /^[12]/.test(String(t || ""));
@@ -996,7 +990,7 @@ async function load(fresh) {
   if (!S.f.v3) { S.f = {v3: 1, bco: ""}; saveF(); }        // Dec 2026: new screens, fresh filters
   readHash();
   $("#who").innerHTML = `${esc(D.profile.first_name)} · <a href="/logout">switch profile</a>`;
-  $("#upd").textContent = `Company jobs updated ${ago(D.careers?.updated) || "not yet"}. Board jobs ${ago(D.roles_updated) || "not yet"}.${isOwner() && D.clients_info?.updated ? ` Clients ${ago(D.clients_info.updated)}.` : ""}`;
+  $("#upd").textContent = `Company jobs updated ${ago(D.careers?.updated) || "not yet"}. Board jobs ${ago(D.roles_updated) || "not yet"}.${isOwner() && D.gigs_updated ? ` Projects ${ago(D.gigs_updated)}.` : ""}`;
   render();
 }
 load().catch(() => { $("#view").innerHTML = '<div class="loading">Couldn\'t load data. Refresh in a minute; the app may be waking up.</div>'; });

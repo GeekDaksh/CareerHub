@@ -141,6 +141,7 @@ chk(got["Acme AI"]["title"] == "Junior ML Engineer" and got["Qux"]["work_type"] 
 
 # ---------------------------------------------------------------- full gig radar run
 from gigs import radar  # noqa: E402
+S.forums = lambda *a, **k: []          # no network in tests (tested in test_freelance.py)
 radar.ai_note = lambda g: None
 _hn, _wn = S.hn_freelancer, S.working_nomads
 S.hn_freelancer = lambda: _hn() + [dict(g, source="Freelancer.com") for g in S.freelancer(["x"])]      # pay rules, on the old sample posts
