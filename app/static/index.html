@@ -189,6 +189,11 @@ button,a,select,input{touch-action:manipulation}
 .detail p,.sheet p{margin:6px 0;max-width:70ch}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
 .acts .primary,.acts .ghost{min-height:44px}
+.ghost.isA,.ghost.isA:hover:not(:disabled){background:var(--A);border-color:var(--A);color:#1d1d1d;font-weight:600}
+.ghost.isQ,.ghost.isQ:hover:not(:disabled){background:var(--peach);border-color:var(--peach);color:#1d1d1d;font-weight:600}
+.ghost.isS,.ghost.isS:hover:not(:disabled){background:var(--cream);border-color:var(--cream);color:#1d1d1d;font-weight:600}
+.tP{color:var(--peach)}
+.detail .qnote,.sheet .qnote{padding:12px 14px;border-radius:12px;background:var(--s2);margin:12px 0}
 .why{list-style:none;margin:0;padding:0}
 .why li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .why li:first-child{border-top:0}
@@ -304,7 +309,7 @@ const fsel = (group, all) => S.f[group] && S.f[group].length ? S.f[group] : all;
 
 
 /* ---------- router ---------- */
-function go(ws, tab) { S.ws = ws; S.tab = tab || tabsOf(ws)[0][0]; S.n = 40; S.panel = false; closeSheet(); location.hash = S.ws + "/" + S.tab; render(); window.scrollTo({top: 0}); }
+function go(ws, tab) { S.ws = ws; S.tab = tab || tabsOf(ws)[0][0]; S.n = 40; S.panel = false; S.keep = {}; S.v = (S.v || 0) + 1; closeSheet(); location.hash = S.ws + "/" + S.tab; render(); window.scrollTo({top: 0}); }
 function readHash() {
   let h = location.hash.slice(1); h = OLD[h] || h;
   let [ws, tab] = h.split("/");
@@ -319,7 +324,7 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.chip) toggleChip(b.dataset.chip, b.dataset.v, JSON.parse(b.closest("[data-all]")?.dataset.all || "[]"));
   else if (b.dataset.act) ACT[b.dataset.act](b.dataset, b);
 });
-window.addEventListener("hashchange", () => { const was = S.ws + "/" + S.tab; readHash(); if (was !== S.ws + "/" + S.tab) render(); });
+window.addEventListener("hashchange", () => { const was = S.ws + "/" + S.tab; readHash(); if (was !== S.ws + "/" + S.tab) { S.keep = {}; S.v = (S.v || 0) + 1; render(); } });
 matchMedia("(min-width:960px)").addEventListener("change", () => { closeSheet(); if (D) render(); });
 const saveF = () => store.set("f:" + (S._user || "daksh"), S.f);
 
@@ -353,7 +358,7 @@ function paint(html, key) {                           // fill the open item: bes
   const d = $("#dlg"); const y = d.open ? d.scrollTop : 0, same = d.dataset.k === key; d.className = "sheet"; d.dataset.k = key;
   d.innerHTML = `<button class="back" data-act="close">Back to the list</button>${html}`; if (!d.open) d.showModal(); d.scrollTop = same ? y : 0;
 }
-function advance(key) { const i = S.keys.indexOf(key); S.sel[S.ws] = wide() ? S.keys[i + 1] || S.keys[i - 1] || null : null; if (!wide()) closeSheet(); }
+function advance(key) { S.keys = S.keys || []; const i = S.keys.indexOf(key); S.sel[S.ws] = wide() ? S.keys[i + 1] || S.keys[i - 1] || null : null; if (!wide()) closeSheet(); }
 document.addEventListener("keydown", (e) => {
   const el = e.target.closest?.(".item"); if (!el || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
   const all = [...document.querySelectorAll("#list .item")], n = all[all.indexOf(el) + (e.key === "ArrowDown" ? 1 : -1)];
@@ -499,9 +504,10 @@ ACT.saveanswers = async () => {
 };
 
 /* ---------- JOBS: one list, the open job beside it ---------- */
-const seenOk = (j) => !["dislike", "hidden"].includes(j.r) && !DONE.includes(st("role:" + j.id));
+const isDone = (id) => DONE.includes(st("role:" + id)) && !(S.keep || {})[id];      // a job you just marked stays in view until you change page
+const seenOk = (j) => !["dislike", "hidden"].includes(j.r) && !isDone(j.id);
 const isShort = (j) => (j.fit || 0) >= 65 && ["fits", "check"].includes(j.fresher_fit) && seenOk(j);
-const openRoles = () => D.roles.filter((r) => !DONE.includes(st("role:" + r.id)) && (S.f.allroles || (r.roles || []).length));
+const openRoles = () => D.roles.filter((r) => !isDone(r.id) && (S.f.allroles || (r.roles || []).length));
 const memo = {};
 function shortlist() {                                // grouped once per data load / tracker change
   if (memo.d !== D || memo.v !== S.v) { memo.d = D; memo.v = S.v; memo.list = groupDupes(bigRows().filter(isShort).sort((a, b) => b.fit - a.fit)); }
@@ -509,11 +515,16 @@ function shortlist() {                                // grouped once per data l
 }
 const COUNT = {"jobs/foryou": () => shortlist().length, "jobs/new": () => shortlist().filter(isNew).length, "jobs/saved": () => savedRoles().length,
   "freelance/contact": () => toContact().length, "freelance/posts": () => openPosts().length, "freelance/progress": () => inProgress().length};
-const savedRoles = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && ["saved", "queued"].includes(v.status) && v.meta);
+const savedRoles = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && (["saved", "queued"].includes(v.status) || (S.keep || {})[k.slice(5)]) && v.meta);
 const place = (j) => j.reach === "abroad" ? `${city(j.location)}, ${(VISA[j.visa] || VISA.unknown)[1]}` : j.reach === "remote-open" ? "Remote" : j.reach === "remote-unclear" ? "Remote, check country"
   : (j.cities || [city(j.location)]).slice(0, 2).join(", ") + ((j.cities || []).length > 2 ? ` and ${j.cities.length - 2} more` : "");
-const jobItem = (j) => item("job:" + j.id, esc(j.title), `${esc(j.company)} · ${esc(place(j))}${j.posted ? " · " + esc(ago(j.posted)) : ""}${j.pack ? ' · <span class="tA">answers ready</span>' : ""}${j.fresher_fit === "check" ? ' · <span class="tC">level not stated</span>' : j.fresher_fit === "stretch" ? ' · <span class="tC">asks 1–3 years</span>' : ""}`, j.fit || "–", numCls(j.fit || 0));
-const roleItem = (r) => item("role:" + r.id, esc(r.title), `${esc(r.company || "Company")} · ${esc(r.location || "")} · ${esc(ago(r.posted || r.first_seen))} · ${esc(r.platform || "")}${r.trust?.verdict === "unverified" ? ' · <span class="tC">check the source</span>' : ""}`, r.score, numCls(r.score));
+const stateTag = (id) => ({queued: ' · <span class="tP">Claude will fill it</span>', saved: ' · <span class="tC">saved</span>', applied: ' · <span class="tA">applied</span>'}[st("role:" + id)] || "");
+// The three choices on every job. Each one changes colour and wording when it's on; press again to undo it
+const choices = (key, meta) => [["applied", "I've applied", "Applied ✓", "isA"], ["queued", "Let Claude fill it", "In Claude's queue ✓", "isQ"], ["saved", "Save", "Saved ✓", "isS"]].map(([v, off, on, cls]) => { const is = st(key) === v;
+  return `<button class="ghost ${is ? cls : ""}" aria-pressed="${is}" data-act="choose" data-key="${esc(key)}" data-s="${v}" data-meta='${esc(meta)}'>${is ? on : off}</button>`; }).join("") ;
+const queueNote = (key) => st(key) === "queued" ? '<p class="qnote" role="status">Waiting for Claude. Tell Claude <b>“apply to my Career Hub queue”</b> and it fills the form. You check it and press Submit. <button class="mini" data-act="goto" data-to="apps/apps">See the queue</button></p>' : "";
+const jobItem = (j) => item("job:" + j.id, esc(j.title), `${esc(j.company)} · ${esc(place(j))}${j.posted ? " · " + esc(ago(j.posted)) : ""}${j.pack ? ' · <span class="tA">answers ready</span>' : ""}${j.fresher_fit === "check" ? ' · <span class="tC">level not stated</span>' : j.fresher_fit === "stretch" ? ' · <span class="tC">asks 1–3 years</span>' : ""}${stateTag(j.id)}`, j.fit || "–", numCls(j.fit || 0));
+const roleItem = (r) => item("role:" + r.id, esc(r.title), `${esc(r.company || "Company")} · ${esc(r.location || "")} · ${esc(ago(r.posted || r.first_seen))} · ${esc(r.platform || "")}${r.trust?.verdict === "unverified" ? ' · <span class="tC">check the source</span>' : ""}${stateTag(r.id)}`, r.score, numCls(r.score));
 const hit = (q, ...t) => !q || q.split(/\s+/).every((w) => t.join(" ").toLowerCase().includes(w));
 
 function jobsView() {
@@ -532,12 +543,12 @@ function jobsView() {
   } else if (tab === "saved") {
     rows = savedRoles().filter(([k, v]) => hit(q, v.meta.title, v.meta.company)).sort((a, b) => String(b[1].updated).localeCompare(a[1].updated));
     keys = rows.slice(0, n).map(([k]) => keyOf(k));
-    draw = ([k, v]) => item(keyOf(k), esc(v.meta.title), `${esc(v.meta.company || "")} · ${esc(v.meta.location || "")}${v.status === "queued" ? ' · <span class="tA">in Claude\'s queue</span>' : ""}`, null);
+    draw = ([k, v]) => item(keyOf(k), esc(v.meta.title), `${esc(v.meta.company || "")} · ${esc(v.meta.location || "")}${v.status === "saved" ? "" : stateTag(k.slice(5))}`, null);
     empty = "Nothing saved yet. Press Save on a job to keep it here.";
   } else {
     const fW = fsel("bwhere", WHERE), all = bigRows(), fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "check"].map((k) => FITS[k]));
     if (tab === "all") {
-      rows = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && !DONE.includes(st("role:" + j.id)) &&
+      rows = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && !isDone(j.id) &&
         (S.f.bnotelig || !j.elig || j.elig.ok) && (S.f.bdis || !["dislike", "hidden"].includes(j.r)) && (!S.f.bco || j.company === S.f.bco) && hit(q, j.title, j.company, j.location, j.family, ...(j.specialties || [])));
       const so = S.f.bsort || "fit", t = (j) => j.posted || j.first_seen || 0;
       rows = groupDupes(rows.sort(so === "new" ? (a, b) => t(b) - t(a) : so === "company" ? (a, b) => a.company_rank - b.company_rank || (b.fit || 0) - (a.fit || 0) : so === "fy" ? (a, b) => (b.fy ?? 50) - (a.fy ?? 50) : (a, b) => (b.fit || 0) - (a.fit || 0) || t(b) - t(a)));
@@ -579,6 +590,20 @@ async function mark(key, s, meta, msg) {
   catch (e) { D.tracker.items[key] = before || {}; S.v++; render(); toast("Couldn't save. Try again", true); return false; }
 }
 const SAID = {applied: "Marked as applied. It's in Applications", saved: "Saved", queued: "Added to Claude's queue in Applications", hidden: "Removed from your list"};
+ACT.choose = async (d) => {                             // stays on the job: colour, wording and the list all change at once
+  const key = d.key, id = key.slice(5), before = T()[key] || {}, on = before.status === d.s, v = on ? "" : d.s, meta = JSON.parse(d.meta);
+  if ((S.busy = S.busy || {})[key]) return; S.busy[key] = 1;
+  const show = () => { S.v = (S.v || 0) + 1; const y = $("#detail")?.scrollTop || 0; render(); if ($("#detail")) $("#detail").scrollTop = y; if (!wide() && $("#dlg").open) detail(); };
+  delete S.sent[key]; (S.keep = S.keep || {})[id] = 1;
+  D.tracker.items[key] = v ? {...before, status: v, updated: new Date().toISOString(), meta} : {}; show();
+  document.querySelector(`[data-act="choose"][data-key="${CSS.escape(key)}"][data-s="${d.s}"]`)?.focus({preventScroll: true});
+  try {
+    await post("/api/track", {key, status: v, meta});
+    toast(on ? {applied: "Marked as not applied", queued: "Taken out of Claude's queue", saved: "Removed from Saved"}[d.s] : {applied: "Marked as applied", queued: "Added to Claude's queue", saved: "Saved"}[d.s]);
+    if (bigRows().some((x) => x.id === id)) post("/api/react", {id, r: v || "none", reason: null}).catch(() => {});
+  } catch (e) { D.tracker.items[key] = before; show(); toast("Couldn't save. Try again", true); }
+  delete S.busy[key];
+};
 ACT.role = async (d) => {
   const id = d.key.slice(5), meta = JSON.parse(d.meta);
   if (await mark(d.key, d.s, meta, SAID[d.s]) && bigRows().some((x) => x.id === id)) post("/api/react", {id, r: d.s, reason: null}).catch(() => {});
@@ -624,10 +649,9 @@ async function jobDetail(id, key) {
   const pts = (A.points || []).map((x) => `<div class="chk"><i class="${x.kind === "gap" ? "tC" : "tA"}">${x.kind === "gap" ? "!" : "✓"}</i><span>${esc(x.text)}</span><span class="d">${[...new Set((x.evidence || []).map((e) => e.resume_line).filter(Boolean))].slice(0, 3).map((l) => `<q class="rl">${esc(l)}</q>`).join("")}</span></div>`).join("");
   paint(`<p class="dim">${esc(j.company)} · ${esc(j.location || "")}</p><h2>${esc(j.title)}</h2>
     <div class="acts"><a class="primary" href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(rk)}">Apply on their site</a>
-      <button class="ghost ${st(rk) === "queued" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="queued" data-meta='${esc(meta)}'>Let Claude fill it</button>
-      <button class="ghost ${st(rk) === "saved" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="saved" data-meta='${esc(meta)}'>Save</button>
+      ${choices(rk, meta)}
       <button class="ghost" data-act="reject" data-id="${esc(id)}">Not for me</button></div>
-    ${asked(rk, meta, "Did you submit the application?", "role", "applied")}
+    ${queueNote(rk)}${st(rk) === "applied" ? "" : asked(rk, meta, "Did you submit the application?", "choose", "applied")}
     ${j.eligible && !j.eligible.ok ? `<p class="flag bad"><span><b>You can't apply:</b> ${esc(j.eligible.why)}</span></p>` : ""}
     <h3>${row?.fit ? `Why it scores ${row.fit}` : "At a glance"}</h3><ul class="why">
       <li><span>Role</span><div>${esc(j.family)}${(j.specialties || []).length ? ", " + esc(j.specialties.slice(0, 3).join(", ")) : ""}${p.role != null ? ` <span>(${p.role} of 35)</span>` : ""}</div></li>
@@ -651,10 +675,9 @@ function roleDetail(r) {
   const note = ref ? `Hi ${String(ref.name).split(" ")[0]}, I'm ${D.profile.first_name}, a final-year AI student. I just applied for ${r.title} at ${r.company}. I've built ${D.profile.projects[0].short}. Could I ask you for 10 minutes of advice about the team?` : "";
   return `<p class="dim">${esc(r.company || "")} · ${esc(r.location || "")} · ${esc(r.platform || "")}</p><h2>${esc(r.title)}</h2>
     <div class="acts"><a class="primary" href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(rk)}">Open the job</a>
-      <button class="ghost ${st(rk) === "queued" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="queued" data-meta='${esc(meta)}'>Let Claude fill it</button>
-      <button class="ghost ${st(rk) === "saved" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="saved" data-meta='${esc(meta)}'>Save</button>
+      ${choices(rk, meta)}
       <button class="ghost" data-act="role" data-key="${esc(rk)}" data-s="hidden" data-meta='${esc(meta)}'>Not for me</button></div>
-    ${asked(rk, meta, "Did you submit the application?", "role", "applied")}
+    ${queueNote(rk)}${st(rk) === "applied" ? "" : asked(rk, meta, "Did you submit the application?", "choose", "applied")}
     <h3>At a glance</h3><ul class="why"><li><span>Level</span><div>${r.level === "entry" ? "Entry level or internship" : "Not stated. Check before you apply"}</div></li>
       <li><span>Source</span><div>${verdictTag(r.trust?.verdict)} ${esc([...(r.trust?.good || []), ...(r.trust?.warn || [])].join("; "))}</div></li>
       ${r.pay_text ? `<li><span>Pay</span><div>${esc(r.pay_text)}</div></li>` : ""}<li><span>Found</span><div>${esc(ago(r.posted || r.first_seen))}${r.location_ok === false ? ", outside your cities" : ""}</div></li></ul>
