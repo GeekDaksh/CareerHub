@@ -16,5 +16,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt -r app/requirements.txt httpx pyyaml
+      - run: bash tests/boot_like_render.sh      # the site must start with only the packages Render installs
       - run: bash eval/fetch_emscad.sh
       - run: bash tests/run_all.sh
