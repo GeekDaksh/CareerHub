@@ -20,9 +20,20 @@ PHD_ALT = re.compile(r"(?:or|and/or)\s+(?:a\s+)?(?:bachelor|master|b\.?\s?tech|b
                      r"|ph\.?\s?d\.?\s*(?:is\s+)?(?:preferred|a plus|desirable|nice to have|optional)"
                      r"|ph\.?\s?d\.?,\s*or\b", re.I)
 MASTERS = re.compile(r"\bmaster['’]?s?\s+(?:degree|or|in)\b|\bmaster['’]?s?\b(?=[^.\n]{0,15}(?:degree|or above|program))|"
-                     r"\bm\.?\s?tech\b|\bm\.?\s?s\.?\s+(?:degree|in)\b|\bpost[- ]?graduat\w*", re.I)
-BACHELOR = re.compile(r"bachelor|\bb\.?\s?tech\b|\bb\.?\s?e\.?\b|\bb\.?\s?s\.?\b|\bbsc\b|undergraduate|equivalent (?:practical )?experience|"
-                      r"or equivalent", re.I)
+                     r"\bm\.?\s?tech\b|\bm\.?\s?s\.?\s+(?:degree|in)\b|\bpost[- ]?graduat\w*|"
+                     # Dec 21: "Master’s / PhD in …", "PhD /Masters in …", "MS or PhD in …", "Masters/Phd", "MSEE"
+                     r"\bmaster['’]?s?\s*/|/\s*master['’]?s?\b(?!\s+data)|\bm\.?\s?s\.?\s*(?:or|/)\s*ph\.?\s?d|\bmsee\b|\bmasters\b", re.I)
+# A Bachelor's route. Dec 21: "or equivalent (practical) experience" is NOT one — it switched the PhD / Master's checks off
+# for posts like "PhD degree in CS … or equivalent practical experience" (DeepMind, Nemotron), which a fresh
+# Bachelor's graduate can't meet.
+# Degree short forms are matched in CAPITALS only: "\bb\.?e\b" with re.I also matched the English word "be", which
+# appears in almost every post, so nearly every post counted as having a Bachelor's route (found Dec 21).
+BACHELOR = re.compile(r"(?i:bachelor|\bb\.?\s?tech\b|\bbsc\b|undergraduate)|\bB\.?\s?E\.?(?![a-z])|\bB\.?\s?S\.?(?![a-z])|\bBSEE\b|"
+                      r"\bBE/|/\s*B\.?\s?Tech")
+# Indian wording: "Graduate/Post-Graduate", "Post Graduation or Graduation" = a Bachelor's is enough
+GRAD_OK = re.compile(r"(?<!post[- ])(?<!post)\bgraduat(?:e|ion)\s*(?:/|or|and/or)\s*post|post[- ]?graduat(?:e|ion)\s*(?:/|or)\s*graduat(?:e|ion)", re.I)
+# "3 years of experience …, or 1 year with a PhD": years are an alternative to the PhD
+YEARS_OR_PHD = re.compile(r"\d+\+?\s*(?:years|yrs).{0,400}?\bor\b.{0,80}\bph\.?\s?d|ph\.?\s?d.{0,80}?\)?\s*or\s*\(?\s*(?:\d+|\w+)\s+years", re.I | re.S)
 YEAR_LIMIT = [re.compile(r"graduat\w*\s+(?:in|by|between|from)\s+(?:\w+\s+)?(20[2-3]\d)(?:\s*(?:and|to|-|–|or)\s*(?:\w+\s+)?(20[2-3]\d))?", re.I),
               re.compile(r"class of\s+(20[2-3]\d)(?:\s*(?:and|or|/|-|–)\s*(20[2-3]\d))?", re.I),
               re.compile(r"\b(20[2-3]\d)\s*(?:/\s*(20[2-3]\d)\s*)?(?:graduates|grads|batch|pass-?outs?|passing out)\b", re.I),
@@ -55,9 +66,14 @@ def check(job, degree="bachelor", grad_year=None):
     title = str(job.get("title") or "")
     desc = str(job.get("desc") or "")
     req, has_req = _required(desc)
-    # a line counts as a requirement if it's in the 'required' section, or (no sections) says so in words
-    lines = [l for l in re.split(r"\n|(?<=[.;•])\s|\s-\s", req) if l.strip() and not PREFERRED.search(l)]
-    lines = [l for l in lines if has_req or NEEDS.search(l)]
+    split = lambda t: [l for l in re.split(r"\n|(?<=[.;•])\s|\s-\s", t) if l.strip() and not PREFERRED.search(l)]
+    # a line counts as a requirement if it's in the 'required' section, or (anywhere else) says so in words
+    lines = [l for l in split(req) if has_req or NEEDS.search(l)]
+    if has_req:            # Dec 21: a mis-split heading can leave the real qualifications outside the 'required' part
+        from careers.match import sections
+        other = sections(desc)[0]["other"]
+        lines += [l for l in split(other) if NEEDS.search(l) and (PHD.search(l) or MASTERS.search(l))]
+        req = req + "\n" + "\n".join(l for l in split(other) if NEEDS.search(l) or BACHELOR.search(l))
     bachelor_route = bool(BACHELOR.search(req))      # a Bachelor's route anywhere in the requirements → degree rules don't fire
     if bachelor_route:
         lines = []
@@ -66,11 +82,13 @@ def check(job, degree="bachelor", grad_year=None):
         if m:
             return {"ok": False, "why": "for PhD holders / PhD students", "evidence": f"title: “{m.group(0)}”", "conf": "high"}
         for line in lines:
+            if YEARS_OR_PHD.search(line):
+                continue
             if PHD.search(line) and not BACHELOR.search(line) and not MASTERS.search(line):
                 return {"ok": False, "why": "requires a PhD", "evidence": line.strip()[:160], "conf": "medium"}
     if degree == "bachelor":
         for line in lines:
-            if MASTERS.search(line) and not BACHELOR.search(line):
+            if MASTERS.search(line) and not BACHELOR.search(line) and not GRAD_OK.search(line):
                 alts = "a PhD or a Master's" if PHD.search(line) else "a Master's (or higher)"
                 return {"ok": False, "why": f"requires {alts} — no Bachelor's route", "evidence": line.strip()[:160], "conf": "medium"}
     if grad_year:

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: probe, dump, explore, explore2, explore3, find, links, workday or levels
+        description: probe, dump, explore, explore2, explore3, find, links, workday, levels or gigs
         default: probe
 permissions:
   contents: read
@@ -42,8 +42,21 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PYTHONUNBUFFERED: "1"
+  gigs:                      # which paid-work sources allow direct contact (public data, counts only)
+    if: inputs.mode == 'gigs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0 (Node 24)
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0 (Node 24)
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m gigs.probe
+        env:
+          PYTHONUNBUFFERED: "1"
   probe:
-    if: inputs.mode != 'find' && inputs.mode != 'links' && inputs.mode != 'workday' && inputs.mode != 'levels'
+    if: inputs.mode != 'find' && inputs.mode != 'links' && inputs.mode != 'workday' && inputs.mode != 'levels' && inputs.mode != 'gigs'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:

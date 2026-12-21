@@ -55,6 +55,27 @@ def main():
     out.append(f"NOT-STATED but the text mentions N years: {len(withy)}")
     for j in withy[:60]:
         out.append("  YEARS| " + " ".join(yr.search(j["desc"]).group(0).split())[:150])
+    F = [("technical, visible", lambda j: True), ("last 60 days", lambda j: age(j) in ("≤30d", "31-60d", "unknown")),
+         ("eligible (degree, batch)", lambda j: EL.check(j, "bachelor", CFG.PROFILE.get("grad_year"))["ok"]),
+         ("fresher-level", lambda j: j.get("fresher_fit") == "fits"),
+         ("your field (ML/AI, data, CV, bio, research)", lambda j: j.get("is_ml") or _re.search(
+             r"data|machine learning|\bai\b|\bml\b|vision|bioinf|research|python|analyt", j.get("title", ""), _re.I)),
+         ("resume match 45%+", lambda j: max([M.quick(j.get("skills") or [], h) or 0 for h in have] or [0]) >= 45),
+         ("in India / remote", lambda j: j.get("reach") != "abroad")]
+    left, line = jobs, []
+    for n, f in F:
+        left = [j for j in left if f(j)]
+        line.append(f"{n} {len(left)}")
+    out.append("FUNNEL " + " → ".join(line))
+    out.append(f"FUNNEL-END by company {len(set(j['company'] for j in left))} companies · intern {sum(j.get('level') == 'Intern' for j in left)} · "
+               f"employment {dict(C(j.get('employment') for j in left))}")
+    pw = [j for j in jobs if j.get("employment") in ("Contract", "Part-time") and age(j) != ">60d" and j.get("fresher_fit") in ("fits", "stretch", "check")]
+    out.append(f"PAID-SHORT contract/part-time on company sites {len(pw)} · reach {dict(C(j.get('reach') for j in pw))} · level {dict(C(j.get('fresher_fit') for j in pw))}")
+    gd = load("gigs/gigs.json", {}).get("gigs", [])
+    gv = [g for g in gd if g.get("visible")]
+    bids = sorted(g["bids"] for g in gv if isinstance(g.get("bids"), (int, float)))
+    out.append(f"GIGS shown {len(gv)} · by source {dict(C(g['source'] for g in gv))} · median bids {bids[len(bids)//2] if bids else None} · "
+               f"≤10 bids {sum(b <= 10 for b in bids)}")
     ab = [j for j in good if j.get("reach") == "abroad"]
     out.append(f"WHERE (fresher+eligible+≤60d): {dict(C(j.get('reach') for j in good))} · abroad by region {dict(C(j.get('region') for j in ab))}")
     out.append(f"abroad visa tags {dict(C(j.get('visa') for j in ab))} · hidden as 'can't sponsor' (all levels) "
