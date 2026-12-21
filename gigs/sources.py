@@ -306,10 +306,14 @@ def hn_hiring(limit=400):
     for c in (item.get("children") or [])[:limit]:
         text = strip_html(c.get("text"), 2500)
         first = text.split("\n")[0]
+        short = re.search(r"\b(contract(?:or)?s?|part[- ]?time|freelanc\w*|intern(?:ship)?s?)\b", text, re.I)
         if "|" not in first or not re.search(r"\bremote\b", first, re.I):
             continue
-        if not re.search(r"worldwide|anywhere|global|india|apac|asia|any time ?zone", text[:800], re.I):
-            continue          # 'REMOTE (US)' etc. is not open to India
+        # full-time: only when the post says it's open to India / worldwide. Contract and part-time posts that don't say are kept
+        # (tagged 'check location'); 'REMOTE (US)' is still dropped
+        if not re.search(r"worldwide|anywhere|global|india|apac|asia|any time ?zone", text[:800], re.I) and \
+                (not short or re.search(r"remote\s*[(\[,:-]*\s*(?:in |within )?(?:the )?(?:us|usa|u\.s|uk|eu|europe|canada|na|north america|est|pst)\b", first, re.I)):
+            continue
         parts = [p.strip() for p in first.split("|") if p.strip()]
         role = next((p for p in parts[1:] if re.search(r"engineer|developer|scientist|analyst|intern|ml|ai|data|"
                                                         r"designer|writer|marketing|research", p, re.I)), parts[1] if len(parts) > 1 else first)
@@ -318,7 +322,8 @@ def hn_hiring(limit=400):
             "url": f"https://news.ycombinator.com/item?id={c.get('id')}", "desc": text,
             "posted": to_epoch(c.get("created_at_i") or c.get("created_at")), "pay_type": "unknown",
             "budget_min": None, "budget_max": None, "currency": None, "location": first[:200], "restrictions": [],
-            "work_type": work_type_of(first) if work_type_of(first) != "unknown" else "full-time", "tags": [], "bids": None,
+            "work_type": next((w for w in (work_type_of(first), work_type_of(short.group(0)) if short else "unknown")
+                              if w not in ("unknown", "full-time")), "full-time"), "tags": [], "bids": None,
         })
     return out
 

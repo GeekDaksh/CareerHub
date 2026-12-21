@@ -178,6 +178,16 @@ GIG_QUERIES = {
     "ai_tasks": ["AI trainer", "data annotation", "LLM evaluation"],
 }
 
+# Direct clients (gigs/clients.py): areas in priority order → (south, west, north, east)
+CLIENT_AREAS = {
+    "Virar": (19.43, 72.76, 19.50, 72.85), "Nalasopara": (19.40, 72.77, 19.43, 72.86), "Vasai": (19.33, 72.77, 19.40, 72.87),
+    "Mira Road": (19.26, 72.84, 19.32, 72.89), "Borivali": (19.21, 72.82, 19.26, 72.88), "Kandivali": (19.19, 72.82, 19.21, 72.88),
+    "Malad": (19.16, 72.81, 19.19, 72.88), "Andheri": (19.09, 72.81, 19.16, 72.88), "Bandra": (19.04, 72.81, 19.09, 72.86),
+}
+CLIENT_AREAS_PER_RUN = 3
+CLIENT_AREA_DAYS = 14              # re-read an area every two weeks (the map changes slowly; free servers, be polite)
+CLIENT_WEB_CHECKS_PER_RUN = 25     # web searches per run: "does this business already have its own site?"
+
 # Your time: under 8 hours/week -> favour small, well-paid tasks
 HOURS_PER_WEEK = 8
 MONTHLY_GOAL_INR = (15000, 40000)
@@ -259,6 +269,7 @@ LEVEL = {
 }
 
 # ============================ RUN LIMITS (free tiers) ============================
+PACKS_PER_RUN = 10             # job answers written per run for your best new matches (careers/pack.py)
 GIG_AI_NOTES_PER_RUN = 15      # AI summaries + proposal drafts for the best new gigs per run
 LLM_LEVEL_POSTS_PER_RUN = 240  # Dec 20: 'level not stated' posts the free AI reads per run (8 per request; cached)
 ROLE_SEARCHES_PER_RUN = 40     # public job-page searches per role-radar run (rotates through roles × sites × cities × level words); 16 → 40 on Dec 17

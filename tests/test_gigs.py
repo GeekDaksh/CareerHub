@@ -1,4 +1,5 @@
-"""Gig radar + digest tests with fake sources, fake AI and fake SMTP.  Run: python tests/test_gigs.py"""
+"""Direct project posts + digest tests with fake sources, fake AI and fake SMTP. Bidding-site posts are fed in as "Hacker News"-style
+posts with an email, so the pay, scam and category rules stay tested after the bidding site was dropped (Dec 2026).  Run: python tests/test_gigs.py"""
 import os as _os, sys as _sys
 ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 WORKROOT = _os.path.join(ROOT, "tests", ".work")
@@ -81,11 +82,18 @@ def fake_ai(prompt, temperature=0.3):
 llm.ask_json = fake_ai
 
 from gigs import radar
+_board = S.freelancer
+S.hn_freelancer_orig = S.hn_freelancer
+S.hn_freelancer = lambda: S.hn_freelancer_orig() + [dict(g, source="Hacker News", desc=g["desc"] + " Write to client@acme.io") for g in _board(["x"])]
+FIX["remoteok"][1]["description"] += " Apply: hr@evalco.io"
+FIX["himalayas"]["jobs"][0]["description"] += " docs@docslab.io"
+FIX["hn_item"]["children"][0]["text"] += " me@visionco.io"
+FIX["wwr"] = FIX["wwr"].replace("OpenCV, PyTorch, YOLO", "OpenCV, PyTorch, YOLO. cv@acme.io")
 g1 = radar.run()
 by = {g["title"]: g for g in g1}
 vis = [g for g in g1 if g["visible"]]
 chk(len(g1) >= 9, f"collected from all sources ({len(g1)})")
-chk(by["Python web scraping script for e-commerce prices"]["visible"] and by["Python web scraping script for e-commerce prices"]["category"] == "tech", "Freelancer scraping gig shown, tech")
+chk(by["Python web scraping script for e-commerce prices"]["visible"] and by["Python web scraping script for e-commerce prices"]["category"] == "tech", "scraping post with an email shown, tech")
 chk(not by["Data entry job earn Rs 2000 per day"]["visible"] and by["Data entry job earn Rs 2000 per day"]["scam"], "scam gig hidden with reasons: " + str(by["Data entry job earn Rs 2000 per day"]["scam"]))
 chk(not by["Machine learning model tuning"]["visible"], "hourly under ₹500 hidden")
 chk(by["Senior ML Engineer"]["eligibility"] == "blocked" and not by["Senior ML Engineer"]["visible"], "US-only job blocked")
@@ -97,6 +105,7 @@ chk(any(g["source"] == "Hacker News" and "PyTorch" in g["title"] for g in g1) an
 chk(any(g["source"] == "We Work Remotely" and g["company"] == "Acme" and g["eligibility"] == "ok" for g in g1), "WWR parsed, anywhere = ok")
 chk(all(g.get("ai") for g in vis if g["score"] >= 45)[:1] if False else sum(1 for g in vis if g.get("ai")) == AI["n"] and AI["n"] > 0, f"AI notes for top gigs ({AI['n']})")
 chk(abs(by["Build RAG chatbot with LangChain and FAISS"]["pay_inr"] - 20 * 88) < 1, "USD hourly converted to INR")
+chk(all(g["contact"] for g in vis) and not any(g["visible"] for g in g1 if g["source"] in ("Jobicy", "Remotive")), "a post with no direct way to reach the client is never shown")
 top = vis[0]; print("   top gig:", top["title"], top["score"], top["why"])
 # run 2: no new AI calls, first_seen kept, Remotive throttled
 first = {g["id"]: g["first_seen"] for g in g1}
@@ -109,7 +118,7 @@ chk(CALLS["remotive"] == 1 and any(g["source"] == "Remotive" for g in g2), "Remo
 orig = S.remoteok; S.remoteok = lambda: (_ for _ in ()).throw(RuntimeError("503"))
 g3 = radar.run(); S.remoteok = orig
 h = json.load(open(os.path.join(WORK, "data/gigs/health.json")))
-chk(not h["RemoteOK"]["ok"] and h["Freelancer.com"]["ok"] and any(g["source"] == "RemoteOK" for g in g3), "failing source: others work, its last gigs kept, health shows it")
+chk(not h["RemoteOK"]["ok"] and h["Himalayas"]["ok"] and any(g["source"] == "RemoteOK" for g in g3), "failing source: others work, its last gigs kept, health shows it")
 
 # ---------------- digest
 from notify import digest
@@ -123,7 +132,7 @@ class FakeSMTP:
 digest.smtplib.SMTP_SSL = FakeSMTP
 os.environ.update(GMAIL_ADDRESS="me@gmail.com", GMAIL_APP_PASSWORD="x", APP_URL="https://career-hub.onrender.com")
 os.makedirs(os.path.join(WORK, "data/tracker"), exist_ok=True)
-json.dump({"items": {f"gig:{top['id']}": {"status": "applied"}}, "earnings": [{"date": digest.datetime.now(digest.IST).strftime("%Y-%m-%d"), "amount_inr": 3000}]},
+json.dump({"items": {f"gig:{top['id']}": {"status": "contacted", "updated": "2026-01-01T09:00+05:30"}}, "earnings": [{"date": digest.datetime.now(digest.IST).strftime("%Y-%m-%d"), "amount_inr": 3000}]},
           open(os.path.join(WORK, "data/tracker/tracker.json"), "w"))
 digest.main(force=True)
 import email, quopri
@@ -131,8 +140,9 @@ raw = sent.get("msg", "")
 m = email.message_from_string(raw)
 body = next((p.get_payload(decode=True).decode() for p in m.walk() if p.get_content_type() == "text/html"), "")
 chk(sent.get("to") == ["me@gmail.com"] and "Open Career Hub" in body and "career-hub.onrender.com" in body, "digest sent with the Render app link")
-chk(top["title"] not in body, "applied gig not repeated in digest")
+chk(top["title"] not in body, "a contacted post is not repeated in the digest")
 chk("₹3,000" in body, "earnings shown in digest")
+chk("1 client follow-up" in body, "a follow-up that is due is in the digest")
 st = json.load(open(os.path.join(WORK, "data/gigs/state.json")))
 sent.clear(); digest.main()
 chk(not sent and st.get("digest_last_day"), "digest only once a day")

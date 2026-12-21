@@ -65,8 +65,12 @@ jobs:
         id: levels
         run: python -m careers.llm_level
         continue-on-error: true
-      - name: Find gigs
+      - name: Find direct project posts
         run: python -m gigs.radar
+      - name: Find local clients (map → web check → score)
+        id: clients
+        run: python -m gigs.clients
+        continue-on-error: true
       - name: Find entry-level jobs (alerts, careers pages, boards, job pages)
         id: roles
         run: python -m roles.radar
@@ -74,6 +78,10 @@ jobs:
       - name: Big companies' own careers sites (FAANG+ first)
         id: careers
         run: python -m careers.run
+        continue-on-error: true
+      - name: Write answers for the best new job matches
+        id: packs
+        run: python -m careers.pack
         continue-on-error: true
       - name: Morning email
         id: email
@@ -94,6 +102,8 @@ jobs:
           [ "${{ steps.levels.outcome }}" = "failure" ] && bad="$bad ai-levels"
           [ "${{ steps.roles.outcome }}" = "failure" ] && bad="$bad entry-level-jobs"
           [ "${{ steps.careers.outcome }}" = "failure" ] && bad="$bad big-company-careers"
+          [ "${{ steps.clients.outcome }}" = "failure" ] && bad="$bad local-clients"
+          [ "${{ steps.packs.outcome }}" = "failure" ] && bad="$bad job-answers"
           [ "${{ steps.email.outcome }}" = "failure" ] && bad="$bad morning-email"
           if [ -n "$bad" ]; then echo "::error title=Part of the radar crashed::$bad (its data was not updated this run)"; exit 1; fi
           echo "every part ran"

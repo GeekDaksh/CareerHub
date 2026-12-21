@@ -255,5 +255,20 @@ Daksh has four buttons: **Report scam**, **Not a scam**, **It's senior** and **I
 - **Train score:** small, and labelled by the author of the score. The real test is Daksh's own likes and applications.
 - Also fixed: a job in Mexico was treated as being in India. Email alerts now need fit ≥ 68.
 
+## 9j. New layout and a freelance side built around direct clients (2026-12-22)
+**Layout** (same colours and fonts). Seven Career tabs and six Freelance tabs became four places: Jobs, Applications, Freelance, Me. A list on the left, the open item on the right; on a phone the item opens as a full page and the menu sits at the bottom.
+- First job on screen: y = 762 → 200 px on a 1440 × 900 desktop; about 1,328 → 272 px on a 390 px phone (local preview, sample data).
+- Browser walk of the three main tasks (apply, message a client, log a payment) with undo, keyboard, Escape and 320 px checks: 17 of 17 steps. Scripted, not real users.
+- Kept on purpose: the gradient in the logo (part of the theme).
+
+**Freelance.** Before: 201 of 206 gigs came from one bidding site, median 44 bids, ₹0 earned. That source is gone.
+- `gigs/clients.py`: OpenStreetMap businesses with a phone or email and no website → chains, banks and government left out → web search for an existing site → score → message ready in English and Hinglish. A business that could not be checked is counted, not shown.
+- `gigs/radar.py`: project posts only when there is an email in the post or the company's own form.
+- Nothing is sent by the app. It opens WhatsApp, email or the dialler with the text filled in; Daksh presses send. One follow-up after 3 days, then it stops.
+- Contact details are kept in the private store; logs carry counts only.
+
+**Answers before you apply** (`careers/pack.py`): cover note, 'why this role' and 'a project you're proud of' for the best new matches. The AI gets the public post and the project list in config.py, not the resume. A draft with a number that isn't in those texts, or a claim of years of experience, is refused.
+- Not measured yet: how many businesses reply, and how good the answers read. Both need real use.
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

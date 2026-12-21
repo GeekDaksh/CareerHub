@@ -142,6 +142,9 @@ chk(got["Acme AI"]["title"] == "Junior ML Engineer" and got["Qux"]["work_type"] 
 # ---------------------------------------------------------------- full gig radar run
 from gigs import radar  # noqa: E402
 radar.ai_note = lambda g: None
+_hn, _wn = S.hn_freelancer, S.working_nomads
+S.hn_freelancer = lambda: _hn() + [dict(g, source="Freelancer.com") for g in S.freelancer(["x"])]      # pay rules, on the old sample posts
+S.working_nomads = lambda: [dict(g, desc=(g["desc"] or "") + " apply@client.io") for g in _wn()]
 gigs = {g["id"]: g for g in radar.run()}
 h = json.load(open(os.path.join(WORK, "gigs", "health.json")))
 chk(all(h.get(n, {}).get("ok") for n in ("Working Nomads", "HN Who is hiring", "Remote-first companies")),

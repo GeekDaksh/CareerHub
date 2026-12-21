@@ -1,5 +1,6 @@
-"""Gig radar: collect paid work from free sources, drop what you can't take (location, scams, low pay),
-score the rest for YOU, and write an AI summary + proposal draft for the best new ones.
+"""Paid project posts you can answer DIRECTLY: an email address in the post, or the company's own application page.
+Bidding sites and boards that make you register first are left out (Dec 2026: 201 of 206 gigs came from one bidding
+site with a median of 44 bids each, and brought no income). Local businesses: gigs/clients.py.
 
   python -m gigs.radar          (reads/writes $DATA_DIR/gigs)
 """
@@ -238,7 +239,7 @@ Return JSON:
   "fit_1_10": integer,
   "why_fit": "max 20 words",
   "red_flags": ["short items, empty if none"],
-  "proposal": "70-110 words. Start with their problem, not 'I'. One proof from his real projects or skills that fits. A concrete first step. End with one question. No price unless the gig asks. Plain, friendly."}}"""
+  "proposal": "an email of 70-110 words the freelancer sends to the client. Start with their problem, not 'I'. One proof from his real projects or skills that fits. A concrete first step. End with one question. No price unless the gig asks. Plain, friendly."}}"""
 
 
 def budget_text(g):
@@ -263,12 +264,62 @@ def ai_note(g):
     return out
 
 
+# ---------------------------------------------------------------- direct contact
+EMAIL = re.compile(r"[\w.+-]+\s*(?:@|\(at\)|\[at\]|\{at\}|\s+at\s+)\s*[\w-]+(?:\s*(?:\.|\(dot\)|\[dot\]|\s+dot\s+)\s*[a-z]{2,})+", re.I)
+BOARD_HOSTS = {"news.ycombinator.com", "ycombinator.com", "twitter.com", "x.com", "linkedin.com", "github.com", "youtube.com", "crunchbase.com"}
+DIRECT = {"Remote-first companies", "Company sites"}      # the link IS the company's own application page
+
+
+def find_email(text):
+    for m in EMAIL.finditer(str(text or "")):
+        a = re.sub(r"\s*(?:\(at\)|\[at\]|\{at\}|\s+at\s+)\s*", "@", m.group(0), flags=re.I)
+        a = re.sub(r"\s*(?:\(dot\)|\[dot\]|\s+dot\s+)\s*", ".", a, flags=re.I).replace(" ", "")
+        obf = "@" not in m.group(0)
+        if re.fullmatch(r"[\w.+-]+@[\w-]+(?:\.[a-z]{2,})+", a, re.I) and not re.search(r"@(example|sentry)\.|\.(png|jpg|gif)$", a, re.I) \
+                and not (obf and not re.search(r"[(\[{]|\bdot\b", m.group(0), re.I)):       # "work at acme.com" is not an email
+            return a.lower().rstrip(".")
+    return None
+
+
+def contact(g):
+    """How to reach the client without joining a marketplace, or None."""
+    a = find_email(g.get("desc"))
+    if a:
+        return {"kind": "email", "to": a}
+    if g["source"] in DIRECT:
+        return {"kind": "apply", "to": g["url"]}
+    if g["source"].startswith(("HN", "Hacker")):
+        for u in re.findall(r"https?://[^\s<>\"')\]]+", g.get("desc") or ""):
+            d = trust.domain(u)
+            if d and d not in BOARD_HOSTS and not trust.in_set(d, trust.SHORTENERS):
+                return {"kind": "apply", "to": u.rstrip(".,;")}
+    return None
+
+
+def company_contracts():
+    """Contract / part-time roles already collected from companies' own careers sites (careers/app.json)."""
+    try:
+        with open(os.path.join(DATA_DIR, "careers", "app.json")) as f:
+            jobs = json.load(f).get("jobs", [])
+    except (OSError, ValueError):
+        return []
+    out = []
+    for j in jobs:
+        if j.get("employment") not in ("Contract", "Part-time") or j.get("reach") == "abroad" \
+                or j.get("fresher_fit") not in ("fits", "check") or not (j.get("eligible") or {}).get("ok", True):
+            continue
+        out.append({"id": "co:" + str(j["id"]), "source": "Company sites", "title": j["title"], "company": j["company"], "url": j["url"],
+                    "desc": j.get("desc") or "", "posted": j.get("posted") or j.get("first_seen"), "pay_type": "unknown", "budget_min": None,
+                    "budget_max": None, "currency": None, "location": j.get("location") or "",
+                    "restrictions": [] if j.get("reach") == "remote-unclear" else ["India"],
+                    "work_type": "contract" if j["employment"] == "Contract" else "part-time", "tags": j.get("specialties") or [], "bids": None})
+    return out
+
+
 # ---------------------------------------------------------------- main
 def collect(state, health):
-    chosen = SETTINGS.load(DATA_DIR)["gig_types"]   # your gig types from Settings
-    words = [w for t in chosen for w in C.GIG_QUERIES.get(t, [])]
     jobs = [
-        ("Freelancer.com", lambda: S.freelancer(words)),
+        ("Company sites", company_contracts),
         ("RemoteOK", S.remoteok),
         ("Himalayas", S.himalayas),
         ("Jobicy", S.jobicy),
@@ -304,11 +355,11 @@ def collect(state, health):
 
 def run():
     state = load("state.json", {})
-    health = load("health.json", {})
+    health = {k: v for k, v in load("health.json", {}).items() if k != "Freelancer.com"}      # source dropped Dec 2026
     seen = load("seen.json", {})
     notes = load("ai_notes.json", {})
     old = {g["id"]: g for g in load("gigs.json", {}).get("gigs", [])}
-    prev_visible = sum(1 for g in old.values() if g.get("visible"))
+    prev_visible = sum(1 for g in old.values() if g.get("visible") and g.get("contact"))
     lessons = FB.load_local(DATA_DIR)          # what Daksh taught the shield (common/feedback.py)
 
     raw = collect(state, health)
@@ -317,7 +368,7 @@ def run():
     for g in raw:
         if not g.get("id") or not g.get("title") or not g.get("url"):
             continue
-        if g.get("posted") and NOW - g["posted"] > max_age:
+        if g.get("posted") and NOW - g["posted"] > (45 * 86400 if g["source"] in DIRECT or g["source"].startswith("HN") else max_age):
             continue
         k = norm(g["title"]) + "|" + norm(g.get("company"))
         if k in keys and g["id"] not in gigs:
@@ -341,7 +392,8 @@ def run():
             g["trust"] = {**g["trust"], "verdict": "unverified", "warn": allowed_note}
         elif g["scam"] and g["trust"]["verdict"] != "risky":
             g["trust"] = {**g["trust"], "verdict": "risky", "score": -5, "warn": g["scam"] + g["trust"]["warn"]}
-        g["visible"] = (g["eligibility"] != "blocked" and not g["scam"] and g["category"] != "other"
+        g["contact"] = contact(g)
+        g["visible"] = (g["eligibility"] != "blocked" and not g["scam"] and g["category"] != "other" and g["contact"] is not None
                         # job boards: only contract / part-time / freelance here; full-time roles go to Career
                         and (not board or g["work_type"] in GIG_TYPES)
                         and not (board and g["level"] == "senior")

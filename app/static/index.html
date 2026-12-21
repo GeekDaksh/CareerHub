@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1d1d">
 <title>Career Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +12,7 @@
 :root{
   color-scheme:dark;
   --bg:#1d1d1d;--s1:#252524;--s2:#302f2d;--line:#383734;--line2:#4a4844;
-  --paper:#e8e6e1;--dim:#a39f98;--faint:#7a766f;
+  --paper:#e8e6e1;--dim:#a39f98;--faint:#918c84;
   --pink:#f3a6c2;--peach:#f6b98b;--cream:#fbe8c7;--sky:#a3d4f1;
   --A:#9fe0b5;--B:#acd0f6;--C:#f4cf7c;--D:#f49f92;
   --f:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -35,13 +36,6 @@ h1,h2,h3,h4{margin:0;font-weight:500}
 .brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
 .logo{font-size:22px;font-weight:600;font-stretch:125%;letter-spacing:-.01em}
 .logo i{font-style:normal;background:linear-gradient(90deg,var(--cream),var(--peach),var(--pink),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
-.switch{display:flex;padding:4px;border-radius:999px;background:var(--s1);border:1px solid var(--line)}
-.switch button{border:0;background:none;color:var(--dim);padding:7px 16px;border-radius:999px;font-weight:600}
-.switch button[aria-selected="true"]{background:linear-gradient(90deg,var(--cream),var(--peach));color:#1d1d1d}
-.tabs{display:flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;overflow-x:auto;max-width:100%}
-.tabs button{background:none;border:0;color:var(--dim);padding:7px 14px;border-radius:999px;white-space:nowrap}
-.tabs button:hover{color:var(--paper)}
-.tabs button[aria-selected="true"]{background:var(--paper);color:var(--bg);font-weight:600}
 .tools{display:flex;gap:6px}
 
 /* Buttons */
@@ -56,28 +50,6 @@ h1,h2,h3,h4{margin:0;font-weight:500}
 .mini.on{background:var(--s2);color:var(--paper);border-color:var(--cream);font-weight:600}
 .dotlive::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--A);margin-right:2px;box-shadow:0 0 0 3px rgba(159,224,181,.15)}
 .dotlive.bad::before{background:var(--D);box-shadow:0 0 0 3px rgba(244,159,146,.15)}
-
-/* Stage */
-.stage{position:relative;overflow:hidden;overflow:clip;background:var(--s1);border:1px solid var(--line);border-radius:28px;padding:clamp(24px,5vw,52px)}
-.orb{position:absolute;z-index:0;width:540px;height:540px;right:-150px;top:-190px;border-radius:50%;
-  background:radial-gradient(circle at 36% 32%,var(--cream) 0%,var(--peach) 28%,var(--pink) 56%,rgba(163,212,241,.85) 80%,rgba(163,212,241,0) 100%);
-  filter:blur(4px);opacity:.9;animation:drift 20s ease-in-out infinite alternate;pointer-events:none}
-.orb.fl{background:radial-gradient(circle at 36% 32%,var(--cream) 0%,var(--A) 30%,var(--sky) 62%,rgba(243,166,194,.8) 82%,rgba(243,166,194,0) 100%)}
-@keyframes drift{to{transform:translate(-36px,28px) scale(1.05)}}
-.stage>*:not(.orb){position:relative;z-index:1}
-.stage .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.stage h1{font-size:clamp(42px,7vw,92px);font-weight:400;font-stretch:125%;line-height:.95;letter-spacing:-.03em;margin-top:10px}
-.lede{max-width:56ch;color:var(--dim);font-size:17px;margin:16px 0 22px}
-
-/* KPIs */
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.kpi{padding:18px 18px 18px 0}
-.kpi+.kpi{padding-left:20px;border-left:1px solid var(--line)}
-.kpi .k{display:block;color:var(--dim);font-size:13px}
-.kpi b{display:block;font-size:44px;font-weight:400;font-stretch:125%;line-height:1.1;margin:6px 0 4px}
-.kpi p{margin:6px 0 0;color:var(--dim);font-size:13px;max-width:32ch}
-.split{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:10px;max-width:220px}
-.split i{display:block;height:100%;background:linear-gradient(90deg,var(--peach),var(--pink))}
 
 /* Board + cards */
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -116,7 +88,7 @@ h1,h2,h3,h4{margin:0;font-weight:500}
 .bar-head h3{font-size:20px;font-stretch:125%;font-weight:400}
 .filters{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--s1);margin-bottom:14px}
 .frow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.frow>.lab{color:var(--faint);font-size:12px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;min-width:86px}
+.frow>.lab{color:var(--faint);font-size:12px;font-family:var(--mono);min-width:86px}
 .search{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line2);border-radius:999px;padding:8px 14px}
 select.sel{background:var(--bg);border:1px solid var(--line2);border-radius:999px;padding:6px 12px}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
@@ -143,7 +115,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--s1)}
 pre.copy{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.6 var(--f);margin:8px 0}
 
 /* Dialog + toast + footer */
-dialog{background:var(--s1);color:var(--paper);border:1px solid var(--line2);border-radius:22px;padding:24px;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+dialog{background:var(--s1);color:var(--paper);border:1px solid var(--line2);border-radius:22px;padding:24px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px)}
 dialog::backdrop{background:rgba(10,10,10,.72)}
 dialog h2{font-size:26px;font-stretch:125%;font-weight:400;letter-spacing:-.01em}
 dialog h3{font-size:15px;font-weight:600;margin:20px 0 8px}
@@ -156,17 +128,6 @@ dialog .sub{color:var(--dim);margin:6px 0 14px}
 .loading{padding:80px 0;text-align:center;color:var(--dim)}
 
 
-/* Big companies: compact rows, details on click */
-.tier{margin:26px 0 8px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.tier h3{font-size:22px;font-stretch:125%;font-weight:400}
-.jlist{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--s1)}
-.jrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}
-.jrow:first-child{border-top:0}
-.jrow:hover{background:var(--s2)}
-.jrow .t{font-weight:500;line-height:1.35}
-.jrow .co{color:var(--dim);font-size:13px}
-.jrow .meta{margin-top:6px}
-.jrow .side{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .pill{display:inline-flex;flex-direction:column;align-items:center;min-width:58px;padding:4px 8px;border-radius:10px;border:1px solid var(--line2);font-size:11px;color:var(--dim);line-height:1.2}
 .pill b{font-size:15px;color:var(--paper);font-weight:600}
 .pill.pA b{color:var(--A)}.pill.pB b{color:var(--B)}.pill.pC b{color:var(--C)}.pill.pD b{color:var(--D)}
@@ -177,41 +138,108 @@ details summary{cursor:pointer;color:var(--dim);margin:10px 0}
 .mtable td,.mtable th{padding:8px 10px;font-size:13px}
 .mtable{min-width:0}
 q.rl{display:block;color:var(--paper);font-size:13px;margin:2px 0 0 0;quotes:"“" "”"}
-@media (max-width:900px){.jrow{grid-template-columns:1fr}.jrow .side{justify-content:flex-start}}
 @media (max-width:900px){
   .board,.board.b4,.grid2{grid-template-columns:1fr}
-  .kpis{grid-template-columns:1fr 1fr}
-  .kpi:nth-child(3){border-left:0;padding-left:0}
-  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
-  .tabs{order:4;width:100%}
-  .switch{order:3}
-  .orb{width:360px;height:360px;right:-170px;top:-150px}
-  .tabs button{padding:6px 10px;font-size:14px}
-  .toast{left:12px;right:12px;transform:translateY(160%);border-radius:16px}
+                .toast{left:12px;right:12px;transform:translateY(160%);border-radius:16px}
   .toast.show{transform:none}
-  .kpi b{font-size:34px}
-  .frow>.lab{min-width:100%}
+    .frow>.lab{min-width:100%}
 }
+
+
+/* ---- Layout (Dec 2026): one bar, a list, and the open item beside it ---- */
+[hidden]{display:none!important}
+body{-webkit-tap-highlight-color:transparent}
+button,a,select,input{touch-action:manipulation}
+::selection{background:var(--peach);color:#1d1d1d}
+.wrap{max-width:1360px;padding:0 24px 40px}
+.top{flex-wrap:nowrap;padding:14px 0;gap:28px}
+.brand{margin-right:0}
+.nav{display:flex;gap:4px;margin-right:auto}
+.nav button{background:none;border:0;border-radius:999px;color:var(--dim);padding:10px 16px;min-height:44px;font-weight:500}
+.nav button[aria-current="page"]{background:var(--paper);color:var(--bg);font-weight:600}
+.bar{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin:10px 0 14px}
+.bar h1{font-size:28px;font-stretch:125%;font-weight:400;letter-spacing:-.02em;line-height:1.1}
+.seg{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.seg::-webkit-scrollbar{display:none}
+.seg button{background:none;border:1px solid transparent;border-radius:999px;color:var(--dim);padding:8px 14px;min-height:40px;white-space:nowrap}
+.seg button[aria-pressed="true"]{border-color:var(--line2);background:var(--s2);color:var(--paper);font-weight:600}
+.seg small{color:var(--dim);font-size:13px;margin-left:4px}
+.bar .find{margin-left:auto;display:flex;gap:8px;flex:0 1 420px;min-width:0}
+.bar .search{min-width:0;font-size:16px;min-height:44px}
+.bar .ghost{min-height:44px}
+.lead{color:var(--dim);margin:0 0 14px;max-width:75ch}
+.lead b{color:var(--paper);font-weight:600}
+.panes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.list{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--s1)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 16px;align-items:start}
+.item:first-child{border-top:0}
+.item .t{font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.item .s{color:var(--dim);font-size:13px;grid-column:1;overflow-wrap:anywhere}
+.item .n{grid-row:1/3;grid-column:2;font-size:20px;font-stretch:110%;font-weight:500;line-height:1.25;text-align:right}
+.item .n.w{font-size:13px;font-weight:500;color:var(--dim);padding-top:2px}
+.item[aria-current="true"]{background:var(--s2)}
+.item:focus-visible{outline-offset:-3px}
+@media (hover:hover) and (pointer:fine){.item:hover{background:var(--s2)}}
+.group{padding:12px 16px 8px;border-top:1px solid var(--line);font-size:13px;color:var(--dim);background:var(--bg)}
+.group:first-child{border-top:0}
+.more{display:block;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:14px;color:var(--dim);min-height:44px}
+.detail{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:16px;background:var(--s1);padding:22px 24px 28px}
+.detail h2,.sheet h2{font-size:24px;font-stretch:115%;font-weight:500;letter-spacing:-.01em;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+.detail h3,.sheet h3{font-size:15px;font-weight:600;margin:22px 0 6px}
+.detail p,.sheet p{margin:6px 0;max-width:70ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.acts .primary,.acts .ghost{min-height:44px}
+.why{list-style:none;margin:0;padding:0}
+.why li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.why li:first-child{border-top:0}
+.why span{color:var(--dim)}
+.ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;background:var(--s2);margin:12px 0}
+.ask b{margin-right:auto;font-weight:500}
+.detail .seg,.sheet .seg{margin:4px 0 10px}
+textarea.msg{width:100%;min-height:150px;resize:vertical;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;font:16px/1.55 var(--f);field-sizing:content}
+dialog.sheet{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;padding:0 18px calc(28px + env(safe-area-inset-bottom))}
+.sheet .back{position:sticky;top:0;display:block;width:calc(100% + 36px);margin:0 -18px 12px;padding:12px 18px;min-height:48px;text-align:left;background:var(--s1);border:0;border-bottom:1px solid var(--line);z-index:2}
+.me{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
+.me>nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px}
+.me>nav button{text-align:left;background:none;border:0;border-radius:10px;color:var(--dim);padding:10px 14px;min-height:44px}
+.me>nav button[aria-current="page"]{background:var(--s2);color:var(--paper);font-weight:600}
+.page-head{margin:0 0 16px}.page-head h2{font-size:24px;font-stretch:115%;font-weight:500;letter-spacing:-.01em;line-height:1.2}
+.mini{min-height:32px;display:inline-flex;align-items:center}
+.stagebox{margin:0 0 22px}.stagebox h2{font-size:18px;font-weight:600;margin:0 0 8px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.line:first-child{border-top:0}
+.line .t{font-weight:500;overflow-wrap:anywhere}.line .s{color:var(--dim);font-size:13px}
+.line .row{justify-content:flex-end}
+.toast button{margin-left:10px;background:none;border:0;text-decoration:underline;font-weight:600;padding:4px 6px}
+.sel{min-height:40px}
+.check{display:flex;align-items:center;gap:8px;min-height:32px}
+.filters .search{font-size:16px}
+@media (max-width:959px){
+  .wrap{padding:0 14px calc(92px + env(safe-area-inset-bottom))}
+  .top{padding:12px 0 4px}.brand{margin-right:auto}
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;margin:0;gap:0;background:var(--s1);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .nav button{flex:1;padding:8px 4px;font-size:14px;min-height:48px}
+  .bar{margin:4px 0 10px;gap:8px}.bar h1{font-size:24px;width:100%}
+  .bar .find{flex:1 1 100%;margin:0}
+  .panes{grid-template-columns:minmax(0,1fr)}.panes>.detail{display:none}
+  .item{padding:13px 14px}
+  .me{grid-template-columns:minmax(0,1fr);gap:14px}
+  .me>nav{flex-direction:row;overflow-x:auto;position:static;scrollbar-width:none}.me>nav button{white-space:nowrap}
+  .line{grid-template-columns:minmax(0,1fr)}.line .row{justify-content:flex-start}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .foot{margin-top:24px}
+}
+
+.primary,.ghost,.mini,.nav button,.seg button{transition:transform .12s ease-out}
+.primary:active,.ghost:active,.mini:active,.nav button:active,.seg button:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div class="brand"><span class="logo">Career <i>Hub</i></span><span class="dim small" id="who"></span></div>
-    <div class="switch" role="tablist" aria-label="Workspace">
-      <button data-ws="career" aria-selected="true">Career</button>
-      <button data-ws="freelance" aria-selected="false">Freelance</button>
-    </div>
-    <nav class="tabs" id="tabs" role="tablist"></nav>
-    <div class="tools">
-      <button class="ghost" data-go="safety">Safety</button>
-      <button class="ghost" data-go="settings">Settings</button>
-      <button class="ghost dotlive" id="statusBtn" data-go="status">Status</button>
-    </div>
-  </header>
+  <header class="top"><div class="brand"><span class="logo">Career <i>Hub</i></span></div><nav class="nav" id="nav" aria-label="Main"></nav><span class="dim small" id="who"></span></header>
   <main id="view"><div class="loading">Loading your hub…</div></main>
-  <footer class="foot"><span id="upd"></span><span>Fresher focus · official sources first · scams filtered · each profile private</span></footer>
+  <footer class="foot"><span id="upd"></span></footer>
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status"></div>
@@ -219,23 +247,22 @@ q.rl{display:block;color:var(--paper);font-size:13px;margin:2px 0 0 0;quotes:"�
 <script>
 "use strict";
 let D = null;
-const S = {ws: "career", tab: "today", f: {}};
+const S = {ws: "jobs", tab: "foryou", f: {}, sel: {}, sent: {}, draft: {}, lang: "en"};
+const NAV = {jobs: "Jobs", apps: "Applications", freelance: "Freelance", me: "Me"};
 const TABS = {
-  career: [["today", "Today"], ["big", "Big companies"], ["jobs", "Startups & more"], ["resumes", "Resumes"], ["apps", "Applications"], ["companies", "Companies"], ["sites", "Job sites"]],
-  freelance: [["today", "Today"], ["gigs", "Gigs"], ["ai", "AI tasks"], ["pipe", "Pipeline"], ["earn", "Earnings"], ["kit", "Toolkit"]],
+  jobs: [["foryou", "For you"], ["new", "New"], ["all", "All"], ["boards", "Job boards"], ["saved", "Saved"]],
+  apps: [["apps", "Applications"]],
+  freelance: [["contact", "To contact"], ["posts", "Project posts"], ["progress", "In progress"], ["money", "Money"]],
+  me: [["resumes", "Resumes"], ["answers", "My answers"], ["offer", "My offer"], ["startups", "Startup contacts"], ["companies", "Companies"],
+       ["sites", "Job sites"], ["settings", "Settings"], ["safety", "Safety"], ["status", "Status"]],
 };
-const PAGES = ["settings", "safety", "status"];
-const OWNER_TABS = {career: TABS.career, freelance: TABS.freelance};
-const GUEST_TABS = {career: [["big", "Big companies"], ["jobs", "Startups & more"], ["resumes", "Resumes"], ["apps", "Applications"], ["sites", "Job sites"]]};
+const OWNER_ONLY = {freelance: 1, "me/offer": 1, "me/startups": 1};
 const isOwner = () => !D || !D.user || D.user.owner;
-function applyProfile() {          // other profiles see only their own job-search tools (no freelance / outreach / reports)
-  const T2 = isOwner() ? OWNER_TABS : GUEST_TABS;
-  for (const k of Object.keys(TABS)) delete TABS[k];
-  Object.assign(TABS, T2);
-  document.querySelector('.switch [data-ws="freelance"]').hidden = !isOwner();
-  if (!TABS[S.ws] && !PAGES.includes(S.ws)) { S.ws = "career"; }
-  if (TABS[S.ws] && !TABS[S.ws].some((t) => t[0] === S.tab)) S.tab = TABS[S.ws][0][0];
-}
+const tabsOf = (ws) => TABS[ws].filter(([k]) => isOwner() || !(OWNER_ONLY[ws] || OWNER_ONLY[ws + "/" + k]));
+const OLD = {"career/today": "jobs/foryou", "career/big": "jobs/foryou", "career/jobs": "jobs/boards", "career/resumes": "me/resumes", "career/apps": "apps/apps",
+  "career/companies": "me/startups", "career/sites": "me/sites", "freelance/today": "freelance/contact", "freelance/gigs": "freelance/posts",
+  "freelance/pipe": "freelance/progress", "freelance/earn": "freelance/money", settings: "me/settings", safety: "me/safety", status: "me/status"};
+const wide = () => matchMedia("(min-width:960px)").matches;
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -249,7 +276,7 @@ function ago(ts) {
 }
 const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
-function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (bad ? " bad" : ""); clearTimeout(t._t); t._t = setTimeout(() => t.className = "toast", 2600); }
+function toast(msg, bad, undo) { const t = $("#toast"); t.textContent = msg; if (undo) { S.undo = undo; const b = document.createElement("button"); b.textContent = "Undo"; b.dataset.act = "undo"; t.append(b); } t.className = "toast show" + (bad ? " bad" : ""); clearTimeout(t._t); t._t = setTimeout(() => t.className = "toast", undo ? 6000 : 2600); }
 async function post(path, body) {
   const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Career-Hub": "1"}, body: JSON.stringify(body)});
   if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
@@ -261,13 +288,12 @@ const st = (key, d = "") => (T()[key] || {}).status || d;
 async function track(key, status, meta) {
   try {
     const r = await post("/api/track", {key, status, meta});
-    D.tracker.items[key] = r.item; render(); toast(status ? "Saved: " + status : "Cleared");
+    D.tracker.items[key] = r.item; S.v = (S.v || 0) + 1; render(); toast(status ? "Saved: " + status : "Cleared");
   } catch (e) { toast("Couldn't save — try again", true); }
 }
-const verdictTag = (v) => ({verified: '<span class="tag bA">✓ Verified source</span>', likely: '<span class="tag bB">Likely real</span>',
-  unverified: '<span class="tag bC">Unverified — check</span>'}[v] || "");
+const verdictTag = (v) => ({verified: '<span class="tag bA">Verified source</span>', likely: '<span class="tag bB">Likely real</span>',
+  unverified: '<span class="tag bC">Unverified, check it</span>'}[v] || "");
 const gradeCls = (g) => g ? "g" + String(g)[0] : "g-";
-const scoreCls = (s) => s >= 70 ? "gA" : s >= 50 ? "gB" : s >= 35 ? "gC" : "gD";
 const chips = (list, sel, group) => list.map((x) => `<button class="mini ${sel.includes(x) ? "on" : ""}" data-chip="${esc(group)}" data-v="${esc(x)}">${esc(x)}</button>`).join("");
 function toggleChip(group, v, all) {
   const cur = S.f[group] || all.slice();
@@ -276,138 +302,92 @@ function toggleChip(group, v, all) {
 }
 const fsel = (group, all) => S.f[group] && S.f[group].length ? S.f[group] : all;
 
+
 /* ---------- router ---------- */
-function go(ws, tab) { S.ws = ws; S.tab = tab; location.hash = ws + "/" + tab; render(); window.scrollTo({top: 0}); }
+function go(ws, tab) { S.ws = ws; S.tab = tab || tabsOf(ws)[0][0]; S.n = 40; S.panel = false; closeSheet(); location.hash = S.ws + "/" + S.tab; render(); window.scrollTo({top: 0}); }
 function readHash() {
-  const [ws, tab] = (location.hash.slice(1) || (isOwner() ? "career/today" : "career/big")).split("/");
-  if (PAGES.includes(ws)) { S.ws = ws; S.tab = ws; return; }
-  S.ws = TABS[ws] ? ws : "career"; S.tab = (TABS[S.ws].find((t) => t[0] === tab) || TABS[S.ws][0])[0];
+  let h = location.hash.slice(1); h = OLD[h] || h;
+  let [ws, tab] = h.split("/");
+  if (!TABS[ws] || (OWNER_ONLY[ws] && !isOwner())) ws = "jobs";
+  const t = tabsOf(ws); S.ws = ws; S.tab = (t.find((x) => x[0] === tab) || t[0])[0];
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-ws],[data-tab],[data-go],[data-chip],[data-act]");
+  const b = e.target.closest("[data-ws],[data-tab],[data-chip],[data-act]");
   if (!b) return;
-  if (b.dataset.ws) go(b.dataset.ws, TABS[b.dataset.ws] ? TABS[b.dataset.ws][0][0] : "today");
+  if (b.dataset.ws) go(b.dataset.ws);
   else if (b.dataset.tab) go(S.ws, b.dataset.tab);
-  else if (b.dataset.go) { S.ws = b.dataset.go; S.tab = b.dataset.go; location.hash = b.dataset.go; render(); }
   else if (b.dataset.chip) toggleChip(b.dataset.chip, b.dataset.v, JSON.parse(b.closest("[data-all]")?.dataset.all || "[]"));
   else if (b.dataset.act) ACT[b.dataset.act](b.dataset, b);
 });
-window.addEventListener("hashchange", () => { readHash(); render(); });
+window.addEventListener("hashchange", () => { const was = S.ws + "/" + S.tab; readHash(); if (was !== S.ws + "/" + S.tab) render(); });
+matchMedia("(min-width:960px)").addEventListener("change", () => { closeSheet(); if (D) render(); });
+const saveF = () => store.set("f:" + (S._user || "daksh"), S.f);
 
-/* ---------- data views ---------- */
-const openRoles = () => D.roles.filter((r) => !["hidden", "applied", "interview", "offer", "rejected"].includes(st("role:" + r.id))
-  && (S.f.allroles || (r.roles || []).length));   // your roles only, unless "Other roles too" is on
-const CTYPE = {startup: "Startups", big: "Big firms", unknown: "Not sure"};
-const openGigs = () => D.gigs.filter((g) => !["hidden", "bid", "won", "done", "paid", "lost"].includes(st("gig:" + g.id)));
-const roleMeta = (r) => ({title: r.title, company: r.company || "", url: r.url, platform: r.platform || "", location: r.location || ""});
-const gigMeta = (g) => ({title: g.title, company: g.company || "", url: g.url, platform: g.source, location: ""});
+/* ---------- shared pieces ---------- */
 const byId = (arr, id) => arr.find((x) => x.id === id);
-const weekAgo = () => new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 16);
-const countStatus = (prefix, statuses, since) => Object.entries(T()).filter(([k, v]) => k.startsWith(prefix) && statuses.includes(v.status) && (!since || (v.updated || "") >= since)).length;
-const monthEarned = () => { const m = new Date().toISOString().slice(0, 7); return (D.tracker.earnings || []).filter((e) => String(e.date).startsWith(m)).reduce((a, e) => a + Number(e.amount_inr || 0), 0); };
-
-function roleCard(r, compact) {
-  const fresh = Date.now() / 1000 - (r.first_seen || 0) < 86400;
-  const s = st("role:" + r.id);
-  const lvl = r.level === "entry" ? '<span class="tag bA">Entry / intern</span>' : '<span class="tag bC">Level not stated — check</span>';
-  return `<article class="card ${fresh ? "fresh" : ""}">
-    <div class="card-top"><span>${esc(r.company || "Company")} · ${esc(r.platform || "")}</span>${verdictTag(r.trust?.verdict)}</div>
-    <h4><a href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></h4>
-    <div class="meta">${r.location ? `<span class="tag who">${esc(r.location)}</span>` : ""}${lvl}
-      ${(r.roles || []).slice(0, 2).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}
-      ${(r.sectors || []).slice(0, 2).map((x) => `<span class="tag bB">${esc(x)}</span>`).join("")}
-      ${r.location_ok === false ? '<span class="tag bD">outside your locations</span>' : ""}
-      ${r.company_type === "startup" ? '<span class="tag bA">Startup</span>' : r.company_type === "big" ? '<span class="tag who">Big firm</span>' : ""}
-      ${r.focus ? '<span class="tag bB">ML · GenAI · CV</span>' : ""}
-      ${r.intl ? '<span class="tag bB">International</span>' : ""}${r.pay_text ? `<span class="tag bA">${esc(r.pay_text)}</span>` : ""}
-      <span class="tag">${esc(ago(r.posted || r.first_seen))}</span></div>
-    ${compact ? "" : (r.trust?.good || []).map((x) => `<p class="flag ok">${esc(x)}</p>`).join("") + (r.trust?.warn || []).map((x) => `<p class="flag warn">${esc(x)}</p>`).join("")}
-    ${r.referral && !compact ? `<p class="flag ok">Referral contact: ${esc(r.referral.name)} (${esc(r.referral.role || "")})</p>` : ""}
-    <div class="card-foot"><span class="score ${scoreCls(r.score)}">${r.score}</span>
-      <span class="row">
-        <a class="primary" href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer">Apply ↗</a>
-        <button class="mini" data-act="howto" data-id="${esc(r.id)}">How to apply</button>
-        <button class="mini ${s === "saved" ? "on" : ""}" data-act="role" data-id="${esc(r.id)}" data-s="saved">Save</button>
-        <button class="mini" data-act="role" data-id="${esc(r.id)}" data-s="applied">Applied</button>
-        <button class="mini" data-act="role" data-id="${esc(r.id)}" data-s="hidden" title="Hide">✕</button>
-        ${compact || !isOwner() ? "" : `<button class="mini warnbtn" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="scam" title="Report this post as a scam">Report scam</button>
-        <button class="mini" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="senior" title="This job is really for experienced people">It's senior</button>
-        ${r.level !== "entry" ? `<button class="mini" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="entry" title="This job is really entry-level">It's entry</button>` : ""}`}
-      </span></div></article>`;
+const DAY = 864e5, daysSince = (iso) => iso ? (Date.now() - Date.parse(iso)) / DAY : 0;
+const agoDays = (iso) => { const n = Math.floor(daysSince(iso)); return n < 1 ? "today" : n === 1 ? "yesterday" : n + " days ago"; };
+const weekAgo = () => Date.now() - 7 * DAY;
+const DONE = ["applied", "interview", "offer", "rejected", "hidden"];
+const appliedWeek = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && ["applied", "interview", "offer"].includes(v.status) && Date.parse(v.updated) > weekAgo()).length;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+const numCls = (p) => p >= 70 ? "tA" : p >= 50 ? "tB" : p >= 35 ? "tC" : "tD";
+const item = (k, t, s, n, cls) => `<button class="item" data-act="open" data-k="${esc(k)}" ${S.sel[S.ws] === k ? 'aria-current="true"' : ""}>
+  <span class="t">${t}</span><span class="s">${s}</span>${n != null ? `<span class="n ${cls || ""}">${n}</span>` : ""}</button>`;
+function bar(title, find) {
+  const t = tabsOf(S.ws);
+  return `<div class="bar"><h1>${title}</h1>${t.length > 1 ? `<div class="seg" role="group" aria-label="${title} views">${t.map(([k, l]) => { const c = COUNT[S.ws + "/" + k]; const n = c ? c() : null;
+    return `<button data-tab="${k}" aria-pressed="${k === S.tab}">${l}${n != null ? ` <small>${n}</small>` : ""}</button>`; }).join("")}</div>` : ""}${find || ""}</div>`;
 }
-
-function gigCard(g, compact) {
-  const fresh = Date.now() / 1000 - (g.first_seen || 0) < 86400;
-  const s = st("gig:" + g.id);
-  const rupees = g.pay_inr ? `~${inr(g.pay_inr)}${g.pay_type === "hourly" ? "/hr" : g.pay_type === "fixed" ? " fixed" : ""}` : "";
-  const pay = g.pays_foreign ? `${g.pay_text}${rupees ? " · " + rupees : ""}` : rupees;
-  return `<article class="card ${fresh ? "fresh" : ""}">
-    <div class="card-top"><span>${esc(g.source)}${g.company ? " · " + esc(g.company) : ""}</span>${verdictTag(g.trust?.verdict)}</div>
-    <h4><a href="${safeUrl(g.url)}" target="_blank" rel="noopener noreferrer">${esc(g.title)}</a></h4>
-    ${compact ? "" : `<p class="sum">${esc(g.ai?.summary || g.desc || "")}</p>`}
-    <div class="meta"><span class="tag who">${esc(D.catalog.gig_types[g.category] || g.category)}</span>
-      ${pay ? `<span class="tag bA">${esc(pay)}</span>` : ""}
-      ${g.pays_foreign ? `<span class="tag bB">Pays in ${esc(String(g.pay_text).split(" ")[0])}</span>` : g.intl ? '<span class="tag bB">International client</span>' : ""}
-      ${Number.isFinite(g.bids) ? `<span class="tag">${g.bids} bids</span>` : ""}
-      ${g.work_type && g.work_type !== "unknown" ? `<span class="tag">${esc(g.work_type)}</span>` : ""}
-      ${g.eligibility === "check" ? '<span class="tag bC">check location</span>' : ""}
-      ${g.ai?.est_hours ? `<span class="tag">~${esc(g.ai.est_hours)} h</span>` : ""}
-      <span class="tag">${esc(ago(g.posted || g.first_seen))}</span></div>
-    ${compact ? "" : `<p class="flag ok">${esc((g.why || []).join(" · "))}</p>`}
-    ${(g.ai?.red_flags || []).map((x) => `<p class="flag warn">${esc(x)}</p>`).join("")}
-    <div class="card-foot"><span class="score ${scoreCls(g.score)}">${g.score}</span>
-      <span class="row">
-        <a class="primary" href="${safeUrl(g.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>
-        ${g.ai?.proposal ? `<button class="mini" data-act="proposal" data-id="${esc(g.id)}">Proposal</button>` : ""}
-        <button class="mini ${s === "saved" ? "on" : ""}" data-act="gig" data-id="${esc(g.id)}" data-s="saved">Save</button>
-        <button class="mini" data-act="gig" data-id="${esc(g.id)}" data-s="bid">Bid sent</button>
-        <button class="mini" data-act="gig" data-id="${esc(g.id)}" data-s="hidden" title="Hide">✕</button>
-        ${compact ? "" : `<button class="mini warnbtn" data-act="fb" data-kind="gig" data-id="${esc(g.id)}" data-v="scam" title="Report this gig as a scam">Report scam</button>`}
-      </span></div></article>`;
+const findBox = (hint, filters) => `<div class="find"><input class="search" id="q" type="search" aria-label="Search" placeholder="${esc(hint)}" value="${esc(S.f.q || "")}">${filters ? `<button class="ghost ${S.panel ? "on" : ""}" data-act="panel" aria-expanded="${!!S.panel}">Filters</button>` : ""}</div>`;
+function panes(rowsHtml, keys, empty) {
+  S.keys = keys;
+  if (!keys.includes(S.sel[S.ws])) S.sel[S.ws] = wide() ? keys[0] : null;
+  return keys.length ? `<div class="panes"><div class="list" id="list">${rowsHtml()}</div><section class="detail" id="detail" aria-label="Details"></section></div>` : `<div class="list"><p class="empty" style="padding:28px 18px">${empty}</p></div>`;
 }
+function closeSheet() { const d = $("#dlg"); if (d.open) d.close(); d.className = ""; }
+$("#dlg").addEventListener("close", () => { $("#dlg").className = ""; });
+function paint(html, key) {                           // fill the open item: beside the list, or as a full page on a phone
+  if (key !== S.sel[S.ws]) return;
+  if (wide()) { const el = $("#detail"); if (el) { const same = el.dataset.k === key; const y = el.scrollTop; el.innerHTML = html; el.dataset.k = key; el.scrollTop = same ? y : 0; } return; }
+  const d = $("#dlg"); const y = d.open ? d.scrollTop : 0, same = d.dataset.k === key; d.className = "sheet"; d.dataset.k = key;
+  d.innerHTML = `<button class="back" data-act="close">Back to the list</button>${html}`; if (!d.open) d.showModal(); d.scrollTop = same ? y : 0;
+}
+function advance(key) { const i = S.keys.indexOf(key); S.sel[S.ws] = wide() ? S.keys[i + 1] || S.keys[i - 1] || null : null; if (!wide()) closeSheet(); }
+document.addEventListener("keydown", (e) => {
+  const el = e.target.closest?.(".item"); if (!el || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("#list .item")], n = all[all.indexOf(el) + (e.key === "ArrowDown" ? 1 : -1)];
+  if (n) { e.preventDefault(); n.focus(); if (wide()) ACT.open(n.dataset); }
+});
 
 /* ---------- actions ---------- */
 const ACT = {
-  role: (d) => { const r = byId(D.roles, d.id); track("role:" + d.id, st("role:" + d.id) === d.s ? "" : d.s, r ? roleMeta(r) : undefined); },
-  gig: (d) => { const g = byId(D.gigs, d.id); track("gig:" + d.id, st("gig:" + d.id) === d.s ? "" : d.s, g ? gigMeta(g) : undefined); },
-  move: (d) => track(d.key, d.s),
+  open(d) {
+    S.sel[S.ws] = d.k;
+    document.querySelectorAll("#list .item").forEach((b) => b.dataset.k === d.k ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+    detail();
+  },
+  panel() { S.panel = !S.panel; render(); },
+  morerows() { S.n = (S.n || 40) + 60; render(); },
+  move: (d, el) => track(d.key, d.s ?? el.value),
+  close() { closeSheet(); if (!wide()) S.sel[S.ws] = null; },
+  copy(d) { const t = d.from ? $("#" + d.from).value : d.t; navigator.clipboard?.writeText(t).then(() => toast("Copied"), () => toast("Select and copy manually", true)); },
+  set(d) { S.f[d.key] = d.v === "toggle" ? !S.f[d.key] : d.v; saveF(); render(); },
+  pick(d, el) { S.f[d.key] = el.value; saveF(); render(); },
+  undo() { const u = S.undo; S.undo = null; if (u) u(); },
   async fb(d) {
     try {
       const r = await post("/api/feedback", {kind: d.kind, verdict: d.v, id: d.id, url: d.url});
-      if (d.v === "scam") D.tracker.items[d.kind + ":" + d.id] = {status: "hidden"};
+      if (d.v === "scam") { D.tracker.items[d.kind + ":" + d.id] = {status: "hidden"}; S.v = (S.v || 0) + 1; if (S.sel[S.ws]) advance(S.sel[S.ws]); }
       D.lessons.reports += 1; render(); toast(r.message);
     } catch (e) { toast("Couldn't send — try again", true); }
   },
-  howto(d) {
-    const r = byId(D.roles, d.id); if (!r) return;
-    const ref = r.referral;
-    const note = ref ? `Hi ${String(ref.name).split(" ")[0]}, I'm ${D.profile.first_name}, a final-year AI student. I just applied for ${r.title} at ${r.company} — I've built ${D.profile.projects[0].short}. Would value 10 minutes of advice on the team.` : "";
-    openDlg(`<button class="x" data-act="close">✕</button><h2>${esc(r.title)}</h2>
-      <p class="sub">${esc(r.company || "")} · ${esc(r.platform || "")} · ${esc(r.location || "")}</p>
-      <div class="row">${verdictTag(r.trust?.verdict)}${(r.trust?.good || []).map((x) => `<span class="tag bA">${esc(x)}</span>`).join("")}${(r.trust?.warn || []).map((x) => `<span class="tag bC">${esc(x)}</span>`).join("")}</div>
-      <h3>How to apply</h3><ol class="steps">${(r.steps || []).map((x) => `<li><b>${esc(x)}</b><p></p></li>`).join("")}</ol>
-      ${r.keywords?.length ? `<h3>Put these words in your resume / answers</h3><div class="row">${r.keywords.map((k) => `<span class="tag who">${esc(k)}</span>`).join("")}</div>` : ""}
-      ${ref ? `<h3>Ask for a referral</h3><p class="dim">${esc(ref.name)} — ${esc(ref.role || "")}<br>${ref.email ? esc(ref.email) + ` <span class="score ${gradeCls(ref.grade)}">${esc(ref.grade || "")}</span>` : "No email — use LinkedIn"} ${ref.linkedin ? `· <a href="${safeUrl(ref.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</p><pre class="copy">${esc(note)}</pre><button class="mini" data-act="copy" data-t="${esc(note)}">Copy note</button>` : ""}
-      <div class="row" style="margin-top:18px"><a class="primary" href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer">Open the job ↗</a><button class="ghost" data-act="role" data-id="${esc(r.id)}" data-s="applied">Mark as applied</button></div>`);
-  },
-  proposal(d) {
-    const g = byId(D.gigs, d.id); if (!g) return;
-    openDlg(`<button class="x" data-act="close">✕</button><h2>Proposal draft</h2><p class="sub">${esc(g.title)}</p>
-      <p class="dim">${esc(g.ai.summary || "")}${g.ai.est_hours ? " · about " + esc(g.ai.est_hours) + " h of work" : ""}</p>
-      ${(g.ai.red_flags || []).map((x) => `<p class="flag warn">${esc(x)}</p>`).join("")}
-      <pre class="copy" id="prop">${esc(g.ai.proposal)}</pre>
-      <p class="faint small">Change two lines so it sounds like you. Never pay to bid, and never move to WhatsApp or Telegram.</p>
-      <div class="row"><button class="primary" data-act="copy" data-t="${esc(g.ai.proposal)}">Copy</button><a class="ghost" href="${safeUrl(g.url)}" target="_blank" rel="noopener noreferrer">Open gig ↗</a><button class="ghost" data-act="gig" data-id="${esc(g.id)}" data-s="bid">Mark bid sent</button></div>`);
-  },
   company(d) { companyDlg(d.key); },
-  copy(d) { navigator.clipboard?.writeText(d.t).then(() => toast("Copied"), () => toast("Select and copy manually", true)); },
-  close() { $("#dlg").close(); },
   costatus(d, el) { track("company:" + d.key, el.value); },
-  pfstatus(d, el) { track("platform:" + d.name, el.value); },
   async savesettings() {
     const pick = (g) => [...document.querySelectorAll(`[data-set="${g}"].on`)].map((b) => b.dataset.v);
     const body = {main_sectors: pick("main_sectors"), other_sectors: pick("other_sectors"), locations: pick("locations"), roles: pick("roles"), gig_types: pick("gig_types")};
-    try { const r = await post("/api/settings", body); D.settings = r.settings; S.f = {}; store.set("f:" + (S._user || "daksh"), {}); render(); toast("Saved — new searches use it on the next run"); }
+    try { const r = await post("/api/settings", body); D.settings = r.settings; S.f = {v3: 1}; saveF(); render(); toast("Saved — new searches use it on the next run"); }
     catch (e) { toast("Couldn't save settings", true); }
   },
   setchip(d, el) {
@@ -426,120 +406,402 @@ const ACT = {
   async refresh() { await load(true); toast("Up to date"); },
 };
 document.addEventListener("change", (e) => { const el = e.target.closest("[data-change]"); if (el) ACT[el.dataset.change](el.dataset, el); });
-document.addEventListener("input", (e) => { if (e.target.id === "q") { S.f.q = e.target.value; clearTimeout(S._q); S._q = setTimeout(() => { render(); const q = $("#q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } });
-function openDlg(html) { const d = $("#dlg"); d.innerHTML = html; d.showModal(); }
+document.addEventListener("input", (e) => { if (e.target.id === "q" || e.target.id === "bcq") { const id = e.target.id; S.f[id] = e.target.value; clearTimeout(S._q); S._q = setTimeout(() => { S.n = 40; render(); const q = $("#" + id); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } });
+function openDlg(html) { const d = $("#dlg"); d.className = ""; d.innerHTML = html; if (!d.open) d.showModal(); }
 
-/* ---------- pages: CAREER ---------- */
-function careerToday() {
-  const roles = openRoles();
-  const new48 = roles.filter((r) => Date.now() / 1000 - (r.first_seen || 0) < 172800).length;
-  const toContact = D.companies.filter((c) => ["", "to contact"].includes(st("company:" + c.key)));
-  const alerts = D.health.roles["Job-alert emails"] || {};
-  const hr = new Date().getHours();
-  return `<section class="stage"><div class="orb"></div>
-    <div class="eyebrow">Career · fresher & entry-level · ${esc(D.settings.main_sectors.join(" · "))}</div>
-    <h1>Good ${hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening"},<br>${esc(D.profile.first_name)}.</h1>
-    <p class="lede">${bigFresh().length} fresher-fit ML / AI vacancies at FAANG+ and big tech right now, straight from their own careers sites. ${new48} new startup and board roles. Apply to three today and ask one person for a referral. That's the whole job.</p>
-    <div class="row"><button class="primary" data-tab="big">Big-company jobs</button><button class="ghost" data-tab="jobs">Startups & more</button><button class="ghost" data-tab="apps">My applications</button></div></section>
-  <div class="kpis">
-    <div class="kpi"><span class="k">New roles · 48 h</span><b>${new48}</b><p>${D.roles.length} open entry-level roles in total.</p></div>
-    <div class="kpi"><span class="k">Applied this week</span><b>${countStatus("role:", ["applied", "interview", "offer"], weekAgo())}</b><p>Target: 10 a week.</p></div>
-    <div class="kpi"><span class="k">Interviews</span><b class="tA">${countStatus("role:", ["interview"])}</b><p>${countStatus("role:", ["offer"])} offer(s).</p></div>
-    <div class="kpi"><span class="k">Startups to contact</span><b class="tC">${toContact.length}</b><p>${D.blocked.length} risky posts blocked for you.</p></div>
-  </div>
-  <div class="board">
-    <section class="col"><header><h3>1 · Apply</h3><span class="count">best matches</span></header>
-      ${roles.slice(0, 3).map((r) => roleCard(r, true)).join("") || '<p class="empty">No roles yet. The radar runs 4 times a day.</p>'}</section>
-    <section class="col"><header><h3>2 · Reach out</h3><span class="count">${toContact.length}</span></header>
-      ${toContact.slice(0, 3).map((c) => `<article class="card"><div class="card-top"><span>${esc(c.tier || "")}</span><span class="score ${gradeCls(c.contacts[0]?.email_grade)}">${esc((c.contacts[0]?.email_grade || "LinkedIn").split(" ")[0])}</span></div>
-        <h4>${esc(c.company)}</h4><p class="sum">${esc(c.contacts[0] ? c.contacts[0].name + " · " + (c.contacts[0].role || "") : "No contact yet")}</p>
-        <div class="card-foot"><span class="tag bB">${esc(c.fields || "")}</span><button class="mini" data-act="company" data-key="${esc(c.key)}">Open</button></div></article>`).join("") || '<p class="empty">Companies appear after the Monday/Thursday run.</p>'}</section>
-    <section class="col"><header><h3>3 · Keep it flowing</h3></header>
-      <article class="card"><h4>${alerts.ok ? "Job-alert emails connected ✓" : "Connect your job alerts"}</h4>
-        <p class="sum">${alerts.ok ? `Read ${esc(alerts.emails ?? 0)} alert emails in the last run (LinkedIn, Naukri, Internshala …).` : "Turn on LinkedIn / Naukri / Internshala job alerts to your Gmail. Career Hub reads them, so every alert becomes a checked card here."}</p>
-        <div class="card-foot"><button class="mini" data-tab="sites">How + search links</button></div></article>
-      ${D.links.slice(0, 2).map((l) => `<article class="card"><div class="card-top"><span>${esc(l.role)} · ${esc(l.location)}</span></div><div class="linkset">${l.links.slice(0, 4).map(([n, u]) => `<a class="mini" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join("")}</div></article>`).join("")}
-    </section></div>`;
+const ROLE_GROUP = {"GenAI / LLM": "ML & AI", "Computer Vision": "ML & AI", "MLOps / ML Platform": "ML & AI", "AI Research": "ML & AI",
+  "ML Engineer / Applied Scientist": "ML & AI", "Data Science": "ML & AI", "Data Engineering": "Data", "Data Analytics": "Data",
+  "Software Engineering": "Software", "Robotics / Autonomy": "Hardware & robotics", "Embedded / Hardware": "Hardware & robotics",
+  "Bioinformatics / Comp. Bio": "ML & AI", "Product / Design": "Product", "Other": "Other tech"};
+const GROUPS = ["ML & AI", "Software", "Data", "Hardware & robotics", "Product", "Other tech"];
+const FITS = {fits: "Fits a fresher", stretch: "Stretch (1–3 yrs)", check: "Level not stated", "too senior": "Too senior"};
+const TIERS = ["FAANG+", "Big tech", "Finance & payments", "India major", "Indian IT services", "International", "Startup"];
+const VISA = {sponsors: ["bA", "sponsors visa", "The post says it sponsors a work visa"],
+  relocation: ["bB", "relocation help", "The post offers relocation help but doesn't mention the visa: ask before applying"],
+  unknown: ["bC", "visa not stated", "The post doesn't say whether it sponsors a visa: check before applying"]};
+const WHERE = ["India", "Remote", "Abroad"];
+const whereOf = (j) => j.reach === "abroad" ? "Abroad" : String(j.reach || "").startsWith("remote") ? "Remote" : "India";
+const DIS_REASONS = {senior: "Too senior", field: "Not my field", company: "Not this company", place: "Wrong place / mode"};
+const learnOn = () => ((D.careers || {}).learn || {}).active;
+const roleGroup = (j) => j.is_ml ? "ML & AI" : (ROLE_GROUP[j.family] || "Other tech");
+const bigRows = () => (D.careers && D.careers.rows) || [];
+const city = (loc) => String(loc || "").split(/[;|]/)[0].replace(/,?\s*(India|IND|Karnataka|Maharashtra|Telangana|Tamil Nadu|Haryana|Uttar Pradesh)\b/gi, "").replace(/^[\s,]+|[\s,]+$/g, "") || "India";
+
+function groupDupes(list) {                        // same company + title in several cities → one row
+  const m = new Map();
+  for (const j of list) {
+    const k = j.company + "|" + j.title.toLowerCase();
+    if (!m.has(k)) m.set(k, {...j, cities: [city(j.location)], ids: [j.id]});
+    else { const g = m.get(k); g.ids.push(j.id); if (!g.cities.includes(city(j.location))) g.cities.push(city(j.location)); }
+  }
+  return [...m.values()];
+}
+// "New" = Career Hub found it in the last 48 h, and (if the site gives a date) it was posted in the last 7 days
+const isNew = (j) => j.first_seen && Date.now() / 1000 - j.first_seen < 48 * 3600 && (!j.posted || Date.now() / 1000 - j.posted < 7 * 86400);
+function companyPanel(C) {
+  const cs = (C.companies || []).slice().sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || b.count - a.count);
+  const q = (S.f.bcq || "").toLowerCase();
+  const shown = cs.filter((c) => !q || c.name.toLowerCase().includes(q));
+  const links = Object.fromEntries((C.links || []).map((l) => [l.name, l.url]));
+  const status = (c) => c.auto === null ? `<span class="tC">waiting for next update</span>` : c.auto
+    ? (c.ok === false ? `<span class="tC" title="${esc(c.error)}">not read this time</span>` : `<span class="tA">read automatically</span>`)
+    : `<span class="dim" title="${esc(c.why || "")}">link only</span>`;
+  return `<div class="filters" id="copanel">
+    <div class="frow"><input class="search" id="bcq" placeholder="Find a company…" value="${esc(S.f.bcq || "")}"></div>
+    <div class="tbl"><table class="mtable"><thead><tr><th>Company</th><th>Group</th><th>Status</th><th>Jobs</th><th></th></tr></thead><tbody>
+      ${shown.slice(0, 60).map((c) => `<tr><td><b>${esc(c.name)}</b>${c.custom ? ' <span class="tag">yours</span>' : ""}</td><td class="small">${esc(c.tier || "")}</td>
+        <td class="small">${status(c)}${c.why && !c.auto ? `<div class="faint">${esc(c.why)}</div>` : ""}</td><td>${c.count || 0}</td>
+        <td>${c.count ? `<button class="mini" data-act="bco" data-n="${esc(c.name)}">Show jobs</button>` : ""}
+          ${links[c.name] ? `<a class="mini" href="${safeUrl(links[c.name])}" target="_blank" rel="noopener noreferrer">Open site</a>` : ""}
+          ${c.custom ? `<button class="mini warnbtn" data-act="codel" data-n="${esc(c.name)}">Remove</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
+    ${!shown.length && q ? `<p class="small">Not in the list yet — add it below.</p>` : ""}
+    <div class="formrow" style="margin-top:12px">
+      <label class="field">Company<input id="coName" maxlength="60" placeholder="e.g. Qualcomm" value="${esc(!shown.length ? S.f.bcq || "" : "")}"></label>
+      <label class="field">Careers page link (optional)<input id="coUrl" maxlength="300" placeholder="https://…myworkdayjobs.com/… or a Greenhouse / Lever / Ashby link"></label>
+      <label class="field">Group<select id="coTier" class="sel">${TIERS.map((t) => `<option ${t === "Big tech" ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+      <button class="primary" data-act="coadd">Add company</button></div>
+    <p class="small faint">On the next update Career Hub looks for its job list (Workday, Greenhouse, Lever, Ashby, Oracle), always checking the site's robots.txt first. If it can't find one, the company is kept as a link.</p>
+  </div>`;
+}
+function learnPanel(L) {
+  if (!L || !L.reactions) return `<p class="small dim">“More like this” and “Not for me” on any job teach Career Hub what you want. It starts using them after 3.</p>`;
+  const li = (x) => `<li>${esc(x.sign)} ${esc(x.text)} <span class="faint">(${esc(x.detail)})</span></li>`;
+  const ck = L.check;
+  return `<details class="filters"><summary><b>What it has learned</b> — from ${L.reactions} reactions${L.active ? "" : ` (needs ${L.needs} more)`}</summary>
+    <div class="grid2"><div><h4>More of</h4><ul class="small">${(L.likes || []).map(li).join("") || "<li>—</li>"}</ul></div>
+      <div><h4>Less of</h4><ul class="small">${(L.dislikes || []).map(li).join("") || "<li>—</li>"}</ul></div></div>
+    <p class="small dim">${ck ? `Self-check on your own reactions (n=${ck.n}): a job you liked would rank around the top ${100 - (ck.liked_rank_pct ?? 50)}%${ck.disliked_rank_pct != null ? `, one you disliked around the top ${100 - ck.disliked_rank_pct}%` : ""} (random = 50%).` : "A self-check on your own reactions appears after 10."}
+      "For you" becomes the default order after 10 reactions (fewer can mislead).</p>
+    <button class="mini warnbtn" data-act="lreset">Forget everything it learned</button></details>`;
 }
 
-function careerJobs() {
-  const sectors = [...D.settings.main_sectors, ...D.settings.other_sectors];
-  const locs = D.settings.locations;
-  const srcs = ["Company careers", "Job alerts", "Remote boards", "Web search"];
-  const kindOf = {ats: "Company careers", alert: "Job alerts", board: "Remote boards", search: "Web search"};
-  const trusts = ["Verified", "Likely", "Unverified"];
-  const ctypes = Object.values(CTYPE);
-  const fS = fsel("sec", sectors), fT = fsel("trust", trusts), fK = fsel("src", srcs), fC = fsel("ctype", ctypes);
-  const q = (S.f.q || "").toLowerCase();
-  let list = openRoles().filter((r) =>
-    (!r.sectors?.length || r.sectors.some((x) => fS.includes(x)) || fS.length === sectors.length) &&
-    fT.map((x) => x.toLowerCase()).includes(r.trust?.verdict) && fK.includes(kindOf[r.source_kind]) &&
-    (S.f.anyloc || r.location_ok !== false) && (!S.f.intl || r.intl) && fC.includes(CTYPE[r.company_type || "unknown"]) &&
-    (!S.f.focus || r.focus) &&
-    (!q || `${r.title} ${r.company} ${r.location}`.toLowerCase().includes(q)));
-  if ((S.f.sort || "new") === "new") list.sort((a, b) => (b.posted || b.first_seen || 0) - (a.posted || a.first_seen || 0));
-  return `<div class="page-head"><h2>Startups & more</h2><p>Fresher and entry-level only. ${D.senior_hidden} senior roles hidden, ${D.blocked.length} risky posts blocked (see Safety). Sources: your target companies' careers pages, your job-alert emails (LinkedIn, Naukri, Internshala…), remote boards and public job pages.</p></div>
-    <div class="filters">
-      <div class="frow"><input class="search" id="q" placeholder="Search title, company, city…" value="${esc(S.f.q || "")}">
-        <select class="sel" data-change="sortset"><option value="new">Newest</option><option value="best" ${S.f.sort === "best" ? "selected" : ""}>Best match</option></select>
-        <button class="mini ${S.f.anyloc ? "on" : ""}" data-act="anyloc">Any location</button>
-        <button class="mini ${S.f.intl ? "on" : ""}" data-act="intl" title="Remote jobs at international companies">International only</button>
-        <button class="mini ${S.f.focus ? "on" : ""}" data-act="focus" title="Machine learning, generative AI / LLM and computer vision roles">ML · GenAI · CV only</button>
-        <button class="mini ${S.f.allroles ? "on" : ""}" data-act="allroles" title="Also show jobs outside your chosen roles">Other roles too</button></div>
-      <div class="frow" data-all='${esc(JSON.stringify(ctypes))}'><span class="lab">Company</span>${chips(ctypes, fC, "ctype")}</div>
-      <div class="frow" data-all='${esc(JSON.stringify(sectors))}'><span class="lab">Sector</span>${chips(sectors, fS, "sec")}</div>
-      <div class="frow" data-all='${esc(JSON.stringify(srcs))}'><span class="lab">Source</span>${chips(srcs, fK, "src")}</div>
-      <div class="frow" data-all='${esc(JSON.stringify(trusts))}'><span class="lab">Trust</span>${chips(trusts, fT, "trust")}<span class="faint small">Locations: ${esc(locs.join(", "))} — change in Settings</span></div>
-    </div>
-    <p class="dim small">${list.length} roles</p>
-    <div class="grid2">${list.slice(0, 120).map((r) => roleCard(r)).join("") || '<p class="empty">Nothing matches. Widen the filters or check Settings.</p>'}</div>`;
-}
-ACT.sortset = (d, el) => { S.f.sort = el.value; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-ACT.anyloc = () => { S.f.anyloc = !S.f.anyloc; store.set("f:" + (S._user || "daksh"), S.f); render(); };
+ACT.bco = (d) => { S.f.bco = d.n; S.f.bgrp = GROUPS.slice(); saveF(); go("jobs", "all"); };
+ACT.coadd = async () => {
+  try { const r = await post("/api/company", {name: $("#coName").value, url: $("#coUrl").value.trim(), tier: $("#coTier").value});
+    toast(`Added ${r.name} — found on the next update`); S.f.bcq = ""; await load(true); }
+  catch (e) { let m = "Couldn't add"; try { m = JSON.parse(e.message).detail || m; } catch (_) {} toast(m, true); }
+};
+ACT.codel = async (d) => { try { await post("/api/company/delete", {name: d.n}); toast("Removed"); await load(true); } catch (e) { toast("Couldn't remove", true); } };
+ACT.lreset = async () => {
+  if (!confirmTwice("lreset")) { toast("Press again to forget all likes / dislikes"); return; }
+  try { await post("/api/learn/reset", {confirm: "reset"}); toast("Forgotten"); await load(true); } catch (e) { toast("Couldn't reset", true); }
+};
+function confirmTwice(k) { const now = Date.now(); const ok = S["_c" + k] && now - S["_c" + k] < 4000; S["_c" + k] = ok ? 0 : now; return ok; }
 ACT.runnow = async (d) => { try { const r = await post("/api/refresh", {what: d.what}); toast(r.message, !r.ok); } catch (e) { toast("Couldn't start — try again", true); } };
-ACT.intl = () => { S.f.intl = !S.f.intl; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-ACT.focus = () => { S.f.focus = !S.f.focus; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-ACT.allroles = () => { S.f.allroles = !S.f.allroles; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-ACT.foreign = () => { S.f.foreign = !S.f.foreign; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-
-function boardOf(prefix, cols, emptyMsg) {
-  const items = Object.entries(T()).filter(([k, v]) => k.startsWith(prefix) && v.meta);
-  return `<div class="board b4">${cols.map(([s, label], i) => {
-    const mine = items.filter(([k, v]) => v.status === s).sort((a, b) => (b[1].updated || "").localeCompare(a[1].updated || ""));
-    return `<section class="col"><header><h3>${label}</h3><span class="count">${mine.length}</span></header>
-      ${mine.map(([k, v]) => `<article class="card"><div class="card-top"><span>${esc(v.meta.company || v.meta.platform || "")}</span><span>${esc((v.updated || "").slice(5, 10))}</span></div>
-        <h4><a href="${safeUrl(v.meta.url)}" target="_blank" rel="noopener noreferrer">${esc(v.meta.title)}</a></h4>
-        <div class="card-foot"><span class="row">${i > 0 ? `<button class="mini" data-act="move" data-key="${esc(k)}" data-s="${cols[i - 1][0]}">←</button>` : ""}${i < cols.length - 1 ? `<button class="mini" data-act="move" data-key="${esc(k)}" data-s="${cols[i + 1][0]}">→</button>` : ""}</span>
-        <button class="mini" data-act="move" data-key="${esc(k)}" data-s="${prefix === "role:" ? "rejected" : "lost"}">Close</button></div></article>`).join("") || `<p class="empty">${emptyMsg}</p>`}</section>`;
-  }).join("")}</div>`;
-}
 const LABELS = {full_name: "Full name", email: "Email", phone: "Phone", city: "Current city", linkedin: "LinkedIn URL", portfolio: "Portfolio / website",
   github: "GitHub URL (forms only)", degree: "Degree & branch", college: "College", grad_date: "Graduation (month year)", cgpa: "CGPA",
   earliest_start: "Earliest start date", notice_period: "Notice period", internship_duration: "Internship length you want",
   expected_stipend: "Expected stipend (internships)", expected_ctc: "Expected CTC (jobs)", relocate: "Willing to relocate?",
   work_mode: "Work mode preference", work_authorization: "Work authorization", how_heard: "How did you hear about us", notes: "Anything else Claude should know"};
-function applyQueue() {
-  const q = Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && v.status === "queued" && v.meta);
-  const A = D.answers || {}, missing = (D.answer_fields || []).filter((k) => !A[k] && !["github", "portfolio", "how_heard", "notes", "expected_ctc"].includes(k));
-  return `<section class="filters" id="apply-queue"><h3>Apply queue — for Claude (${q.length})</h3>
-    <p class="small dim">Tap <b>Apply with Claude</b> on any job. Then ask Claude: <i>“apply to my Career Hub queue”</i>. Claude opens each job in your Chrome, fills the form from your answers below and the resume named here, and stops before the last step — <b>you review and press Submit</b>. It never types passwords, never submits, and leaves personal questions (gender, disability, etc.) to you.</p>
-    ${q.length ? `<div class="tbl"><table class="mtable"><thead><tr><th>#</th><th>Job</th><th>Company</th><th>Resume to upload</th><th>Link</th><th></th></tr></thead><tbody>
-      ${q.map(([k, v], i) => `<tr><td>${i + 1}</td><td>${esc(v.meta.title)}</td><td>${esc(v.meta.company || "")}</td><td>${esc(v.meta.resume || "best match")}</td>
-        <td><a href="${safeUrl(v.meta.url)}" target="_blank" rel="noopener noreferrer">${esc(String(v.meta.url || "").slice(0, 60))}</a></td>
-        <td><button class="mini" data-act="move" data-key="${esc(k)}" data-s="applied">Done — applied</button> <button class="mini" data-act="move" data-key="${esc(k)}" data-s="saved">Remove</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">Queue is empty.</p>'}
-    <details ${missing.length ? "open" : ""}><summary><b>Your application answers</b>${missing.length ? ` — ${missing.length} still empty` : " — complete"}</summary>
-      <div class="formrow">${(D.answer_fields || []).map((k) => `<label class="field">${esc(LABELS[k] || k)}<input data-ans="${k}" maxlength="300" value="${esc(A[k] || "")}"></label>`).join("")}</div>
-      <button class="primary" data-act="saveanswers">Save answers</button> <span class="small faint">Private to your profile. Used only when you ask Claude to fill a form.</span></details>
-  </section>`;
-}
 ACT.saveanswers = async () => {
   const b = {}; document.querySelectorAll("[data-ans]").forEach((i) => { b[i.dataset.ans] = i.value.trim(); });
   try { await post("/api/answers", b); toast("Saved"); await load(true); } catch (e) { toast("Couldn't save", true); }
 };
-const careerApps = () => `<div class="page-head"><h2>Applications</h2><p>Every job you saved or applied to. Move cards along as things happen. Follow up once, 5–7 days after applying.</p></div>
-  ${applyQueue()}
-  ${boardOf("role:", [["saved", "Saved"], ["applied", "Applied"], ["interview", "Interview"], ["offer", "Offer"]], "Nothing here yet")}
-  <p class="faint small">Closed: ${countStatus("role:", ["rejected"])}. Rejections are normal. Keep the weekly count up.</p>`;
+
+/* ---------- JOBS: one list, the open job beside it ---------- */
+const seenOk = (j) => !["dislike", "hidden"].includes(j.r) && !DONE.includes(st("role:" + j.id));
+const isShort = (j) => (j.fit || 0) >= 65 && ["fits", "check"].includes(j.fresher_fit) && seenOk(j);
+const openRoles = () => D.roles.filter((r) => !DONE.includes(st("role:" + r.id)) && (S.f.allroles || (r.roles || []).length));
+const memo = {};
+function shortlist() {                                // grouped once per data load / tracker change
+  if (memo.d !== D || memo.v !== S.v) { memo.d = D; memo.v = S.v; memo.list = groupDupes(bigRows().filter(isShort).sort((a, b) => b.fit - a.fit)); }
+  return memo.list;
+}
+const COUNT = {"jobs/foryou": () => shortlist().length, "jobs/new": () => shortlist().filter(isNew).length, "jobs/saved": () => savedRoles().length,
+  "freelance/contact": () => toContact().length, "freelance/posts": () => openPosts().length, "freelance/progress": () => inProgress().length};
+const savedRoles = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && ["saved", "queued"].includes(v.status) && v.meta);
+const place = (j) => j.reach === "abroad" ? `${city(j.location)}, ${(VISA[j.visa] || VISA.unknown)[1]}` : j.reach === "remote-open" ? "Remote" : j.reach === "remote-unclear" ? "Remote, check country"
+  : (j.cities || [city(j.location)]).slice(0, 2).join(", ") + ((j.cities || []).length > 2 ? ` and ${j.cities.length - 2} more` : "");
+const jobItem = (j) => item("job:" + j.id, esc(j.title), `${esc(j.company)} · ${esc(place(j))}${j.posted ? " · " + esc(ago(j.posted)) : ""}${j.pack ? ' · <span class="tA">answers ready</span>' : ""}${j.fresher_fit === "check" ? ' · <span class="tC">level not stated</span>' : j.fresher_fit === "stretch" ? ' · <span class="tC">asks 1–3 years</span>' : ""}`, j.fit || "–", numCls(j.fit || 0));
+const roleItem = (r) => item("role:" + r.id, esc(r.title), `${esc(r.company || "Company")} · ${esc(r.location || "")} · ${esc(ago(r.posted || r.first_seen))} · ${esc(r.platform || "")}${r.trust?.verdict === "unverified" ? ' · <span class="tC">check the source</span>' : ""}`, r.score, numCls(r.score));
+const hit = (q, ...t) => !q || q.split(/\s+/).every((w) => t.join(" ").toLowerCase().includes(w));
+
+function jobsView() {
+  const q = (S.f.q || "").toLowerCase().trim(), tab = S.tab, n = S.n || 40;
+  let rows, keys, draw, filters = "", empty = "Nothing matches. Clear the search or widen the filters.", lead = "";
+  if (tab === "boards") {
+    const kindOf = {ats: "Company careers", alert: "Job alerts", board: "Remote boards", search: "Web search"}, srcs = Object.values(kindOf);
+    const fK = fsel("src", srcs);
+    rows = openRoles().filter((r) => fK.includes(kindOf[r.source_kind]) && (S.f.anyloc || r.location_ok !== false) && (!S.f.focus || r.focus) && hit(q, r.title, r.company, r.location));
+    rows.sort(S.f.sort === "new" ? (a, b) => (b.posted || b.first_seen || 0) - (a.posted || a.first_seen || 0) : (a, b) => b.score - a.score);
+    keys = rows.slice(0, n).map((r) => "role:" + r.id); draw = roleItem;
+    lead = `Entry-level posts from LinkedIn and Naukri alert emails, startups and remote boards. Senior roles (${D.senior_hidden}) and risky posts (${D.blocked.length}) are already removed.`;
+    filters = `<div class="frow" data-all='${esc(JSON.stringify(srcs))}'><span class="lab">Source</span>${chips(srcs, fK, "src")}</div>
+      <div class="frow"><span class="lab">Show</span>${tog("focus", "Only ML, GenAI and CV")}${tog("anyloc", "Any location")}${tog("allroles", "Roles I didn't pick")}</div>
+      <div class="frow"><span class="lab">Order</span><select class="sel" aria-label="Order" data-change="pick" data-key="sort"><option value="best">Best match</option><option value="new" ${S.f.sort === "new" ? "selected" : ""}>Newest</option></select></div>`;
+  } else if (tab === "saved") {
+    rows = savedRoles().filter(([k, v]) => hit(q, v.meta.title, v.meta.company)).sort((a, b) => String(b[1].updated).localeCompare(a[1].updated));
+    keys = rows.slice(0, n).map(([k]) => keyOf(k));
+    draw = ([k, v]) => item(keyOf(k), esc(v.meta.title), `${esc(v.meta.company || "")} · ${esc(v.meta.location || "")}${v.status === "queued" ? ' · <span class="tA">in Claude\'s queue</span>' : ""}`, null);
+    empty = "Nothing saved yet. Press Save on a job to keep it here.";
+  } else {
+    const fW = fsel("bwhere", WHERE), all = bigRows(), fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "check"].map((k) => FITS[k]));
+    if (tab === "all") {
+      rows = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && !DONE.includes(st("role:" + j.id)) &&
+        (S.f.bnotelig || !j.elig || j.elig.ok) && (S.f.bdis || !["dislike", "hidden"].includes(j.r)) && (!S.f.bco || j.company === S.f.bco) && hit(q, j.title, j.company, j.location, j.family, ...(j.specialties || [])));
+      const so = S.f.bsort || "fit", t = (j) => j.posted || j.first_seen || 0;
+      rows = groupDupes(rows.sort(so === "new" ? (a, b) => t(b) - t(a) : so === "company" ? (a, b) => a.company_rank - b.company_rank || (b.fit || 0) - (a.fit || 0) : so === "fy" ? (a, b) => (b.fy ?? 50) - (a.fy ?? 50) : (a, b) => (b.fit || 0) - (a.fit || 0) || t(b) - t(a)));
+      filters = `<div class="frow" data-all='${esc(JSON.stringify(GROUPS))}'><span class="lab">Role</span>${chips(GROUPS, fG, "bgrp")}</div>
+        <div class="frow" data-all='${esc(JSON.stringify(Object.values(FITS)))}'><span class="lab">Level</span>${chips(Object.values(FITS), fF, "bfit")}</div>`;
+      lead = S.f.bco ? `Only ${esc(S.f.bco)}. <button class="mini" data-act="set" data-key="bco" data-v="">Show every company</button>` : "";
+    } else {
+      rows = shortlist().filter((j) => fW.includes(whereOf(j)) && (tab !== "new" || isNew(j)) && hit(q, j.title, j.company, j.location, j.family, ...(j.specialties || [])));
+      const w = appliedWeek();
+      lead = tab === "new" ? "Good fits that were found in the last 48 hours." : `You've applied to <b>${w}</b> this week${isOwner() ? `. ${w >= 10 ? "That's your target of 10." : `${10 - w} more to reach 10.`}` : "."} The number on each job is how well it fits you, out of 100.`;
+      empty = tab === "new" ? "No new good fits in the last 48 hours. New jobs are collected several times a day." : D.resumes.length ? "Nothing fits with these filters. Try All." : 'Upload a resume first, so jobs can be matched to it. <button class="mini" data-act="goto" data-to="me/resumes">Upload a resume</button>';
+    }
+    filters += `<div class="frow" data-all='${esc(JSON.stringify(WHERE))}'><span class="lab">Where</span>${chips(WHERE, fW, "bwhere")}</div>${tab === "all" ? `
+      <div class="frow"><span class="lab">Show</span>${tog("bnotelig", "Jobs I'm not eligible for")}${tog("bdis", "Jobs I rejected")}</div>
+      <div class="frow"><span class="lab">Order</span><select class="sel" aria-label="Order" data-change="pick" data-key="bsort">${[["fit", "Best fit"], ["new", "Newest"], ["company", "Biggest companies"]].concat(learnOn() ? [["fy", "Learned from me"]] : []).map(([v, l]) => `<option value="${v}" ${(S.f.bsort || "fit") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}`;
+    keys = rows.slice(0, n).map((j) => "job:" + j.id); draw = jobItem;
+  }
+  return bar("Jobs", findBox("Title, company, city", !!filters)) + (S.panel && filters ? `<div class="filters">${filters}</div>` : "") + (lead ? `<p class="lead">${lead}</p>` : "") +
+    panes(() => rows.slice(0, n).map(draw).join("") + (rows.length > n ? `<button class="more" data-act="morerows">Show more (${rows.length - n} left)</button>` : ""), keys, empty);
+}
+const tog = (key, label) => `<button class="mini ${S.f[key] ? "on" : ""}" aria-pressed="${!!S.f[key]}" data-act="set" data-key="${key}" data-v="toggle">${label}</button>`;
+const keyOf = (k) => { const id = k.slice(5); return (D.roles.some((r) => r.id === id) ? "role:" : "job:") + id; };
+ACT.goto = (d) => { const [a, b] = d.to.split("/"); go(a, b); };
+
+function detail() {
+  const k = S.sel[S.ws]; if (!k) return;
+  const i = k.indexOf(":"), kind = k.slice(0, i), id = k.slice(i + 1);
+  if (kind === "job") jobDetail(id, k); else if (kind === "role") paint(roleDetail(byId(D.roles, id)), k);
+  else if (kind === "client") paint(clientDetail(byId(D.clients, id)), k); else if (kind === "gig") paint(postDetail(byId(D.gigs, id)), k);
+}
+const asked = (key, meta, q, yes, s) => S.sent[key] ? `<div class="ask" role="status"><b>${q}</b><button class="primary" data-act="${yes}" data-key="${esc(key)}" data-s="${s}" data-meta='${esc(meta)}'>Yes, done</button><button class="ghost" data-act="notyet" data-key="${esc(key)}">Not yet</button></div>` : "";
+ACT.notyet = (d) => { delete S.sent[d.key]; detail(); };
+ACT.opened = (d) => { S.sent[d.key] = 1; setTimeout(detail, 300); };        // after you open the form: ask if it's done, so the list keeps itself up to date
+async function mark(key, s, meta, msg) {
+  const before = T()[key], sel = S.sel[S.ws]; delete S.sent[key];
+  advance(sel); D.tracker.items[key] = {...(before || {}), status: s, updated: new Date().toISOString(), meta: meta || before?.meta}; S.v = (S.v || 0) + 1; render();
+  const back = async () => { D.tracker.items[key] = before || {}; S.v++; S.sel[S.ws] = sel; render(); await post("/api/track", {key, status: before?.status || "", meta: before?.meta || meta}); };
+  try { await post("/api/track", {key, status: s, meta}); toast(msg, false, () => back().catch(() => toast("Couldn't undo", true))); return true; }
+  catch (e) { D.tracker.items[key] = before || {}; S.v++; render(); toast("Couldn't save. Try again", true); return false; }
+}
+const SAID = {applied: "Marked as applied. It's in Applications", saved: "Saved", queued: "Added to Claude's queue in Applications", hidden: "Removed from your list"};
+ACT.role = async (d) => {
+  const id = d.key.slice(5), meta = JSON.parse(d.meta);
+  if (await mark(d.key, d.s, meta, SAID[d.s]) && bigRows().some((x) => x.id === id)) post("/api/react", {id, r: d.s, reason: null}).catch(() => {});
+};
+ACT.reject = async (d) => {                             // "Not for me": gone at once, teaches the ranking, can be undone
+  const sel = S.sel[S.ws], row = bigRows().find((x) => x.id === d.id), before = row ? row.r || null : null;
+  const put = (v) => { if (row) row.r = v; if (JOBS[d.id]) JOBS[d.id].r = v; S.v = (S.v || 0) + 1; };
+  put("dislike"); advance(sel); render();
+  try { await post("/api/react", {id: d.id, r: "dislike", reason: d.reason || null});
+    toast("Removed. Fewer like this from now on", false, async () => { put(before); S.sel[S.ws] = sel; render(); await post("/api/react", {id: d.id, r: before || "none"}).catch(() => {}); }); }
+  catch (e) { put(before); render(); toast("Couldn't save. Try again", true); }
+};
+ACT.like = async (d) => {
+  const row = bigRows().find((x) => x.id === d.id), before = row ? row.r : null, v = before === "like" ? null : "like";
+  if (row) row.r = v; if (JOBS[d.id]) JOBS[d.id].r = v; detail();
+  try { await post("/api/react", {id: d.id, r: v || "none"}); toast(v ? "It will show more like this" : "Removed"); } catch (e) { if (row) row.r = before; if (JOBS[d.id]) JOBS[d.id].r = before; detail(); toast("Couldn't save. Try again", true); }
+};
+
+const JOBS = {};                                    // job details already opened (instant when reopened)
+async function fetchJob(id) {
+  for (let i = 0; i < 3; i++) {                    // the free host can be waking up: try again before giving up
+    let r;
+    try { r = await fetch("/api/job?id=" + encodeURIComponent(id)); } catch (e) { r = null; }
+    if (r && r.status === 401) { location.href = "/login"; return null; }
+    if (r && r.ok) return r.json();
+    if (r && r.status === 404) return {gone: true};
+    await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
+  }
+  return {error: true};
+}
+async function jobDetail(id, key) {
+  const row = bigRows().find((x) => x.id === id);
+  if (!JOBS[id]) {
+    paint(`${row ? `<p class="dim">${esc(row.company)}</p><h2>${esc(row.title)}</h2>` : ""}<p class="dim">Loading the details…</p>`, key);
+    const j = await fetchJob(id); if (!j) return;
+    if (j.gone) { paint(`<h2>${esc(row?.title || T()["role:" + id]?.meta?.title || "This job")}</h2><p>This job is no longer on the company's site. It closed or was taken down.</p>`, key); return; }
+    if (j.error) { paint('<p>Couldn\'t reach Career Hub. It may be waking up.</p><button class="primary" data-act="retry">Try again</button>', key); return; }
+    JOBS[id] = j;
+  }
+  const j = JOBS[id], A = j.advice || {}, L = j.legit || {}, rk = "role:" + id, p = row?.fit_parts || {}, best = (A.resumes || []).find((x) => x.resume === A.best);
+  const meta = JSON.stringify({title: j.title, company: j.company, url: j.url, platform: "Official careers site", location: j.location || "", resume: A.best || ""});
+  const lvl = {fits: "Open to freshers", check: "The post doesn't state a level", stretch: "Asks for 1–3 years", "too senior": "Too senior for you"}[j.fresher_fit];
+  const pts = (A.points || []).map((x) => `<div class="chk"><i class="${x.kind === "gap" ? "tC" : "tA"}">${x.kind === "gap" ? "!" : "✓"}</i><span>${esc(x.text)}</span><span class="d">${[...new Set((x.evidence || []).map((e) => e.resume_line).filter(Boolean))].slice(0, 3).map((l) => `<q class="rl">${esc(l)}</q>`).join("")}</span></div>`).join("");
+  paint(`<p class="dim">${esc(j.company)} · ${esc(j.location || "")}</p><h2>${esc(j.title)}</h2>
+    <div class="acts"><a class="primary" href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(rk)}">Apply on their site</a>
+      <button class="ghost ${st(rk) === "queued" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="queued" data-meta='${esc(meta)}'>Let Claude fill it</button>
+      <button class="ghost ${st(rk) === "saved" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="saved" data-meta='${esc(meta)}'>Save</button>
+      <button class="ghost" data-act="reject" data-id="${esc(id)}">Not for me</button></div>
+    ${asked(rk, meta, "Did you submit the application?", "role", "applied")}
+    ${j.eligible && !j.eligible.ok ? `<p class="flag bad"><span><b>You can't apply:</b> ${esc(j.eligible.why)}</span></p>` : ""}
+    <h3>${row?.fit ? `Why it scores ${row.fit}` : "At a glance"}</h3><ul class="why">
+      <li><span>Role</span><div>${esc(j.family)}${(j.specialties || []).length ? ", " + esc(j.specialties.slice(0, 3).join(", ")) : ""}${p.role != null ? ` <span>(${p.role} of 35)</span>` : ""}</div></li>
+      <li><span>Level</span><div>${esc(lvl)}${j.level_evidence ? ": " + esc(j.level_evidence) : ""}${p.level != null ? ` <span>(${p.level} of 20)</span>` : ""}</div></li>
+      <li><span>Resume</span><div>${A.best ? `Send <b>${esc(A.best)}</b>${best?.pct != null ? `: it shows ${best.pct}% of the skills they ask for` : ""}` : "Upload a resume to match it"}${p.resume != null ? ` <span>(${p.resume} of 25)</span>` : ""}</div></li>
+      <li><span>Place</span><div>${esc(row ? place(row) : j.location || "")}${j.employment ? ", " + esc(j.employment.toLowerCase()) : ""}${p.place != null ? ` <span>(${p.place} of 12)</span>` : ""}</div></li>
+      <li><span>Real job?</span><div>${esc(L.band || "")} (${esc(L.pct)}%). ${esc((L.checks || []).filter((c) => !c.ok).map((c) => c.label).join("; ") || "Every check passed")}</div></li></ul>
+    ${(A.hard || []).length ? `<p class="flag warn">A resume can't fix this: ${esc(A.hard.join("; "))}</p>` : ""}
+    ${j.pack ? `<h3>Answers ready for the form</h3><p class="small dim">Written from your project list and this post. Read them before you use them.</p>
+      ${[["cover", "Cover note"], ["why", "Why do you want this role?"], ["project", "A project you're proud of"]].map(([k, l]) => `<details ${k === "cover" ? "open" : ""}><summary>${l}</summary><textarea class="msg" id="pk-${k}" aria-label="${l}">${esc(j.pack[k])}</textarea><button class="mini" data-act="copy" data-from="pk-${k}">Copy</button></details>`).join("")}` : ""}
+    ${pts ? `<h3>Change this in your resume</h3>${pts}` : ""}
+    <h3>What the post says</h3><div class="desc">${esc(j.desc || "This site doesn't give the text in its list. Open the official page.")}</div>
+    <h3>Teach it</h3><div class="row"><button class="mini ${j.r === "like" ? "on" : ""}" data-act="like" data-id="${esc(id)}">More like this</button>${Object.entries(DIS_REASONS).map(([k, v]) => `<button class="mini" data-act="reject" data-id="${esc(id)}" data-reason="${k}">${esc(v)}</button>`).join("")}</div>
+    ${(j.similar || []).length ? `<h3>Similar jobs</h3><div class="list">${j.similar.slice(0, 4).map((x) => `<button class="item" data-act="open" data-k="job:${esc(x.id)}"><span class="t">${esc(x.title)}</span><span class="s">${esc(x.company)} · ${esc(city(x.location))}</span></button>`).join("")}</div>` : ""}`, key);
+}
+ACT.retry = () => detail();
+
+function roleDetail(r) {
+  if (!r) return "<p>This post is no longer listed.</p>";
+  const rk = "role:" + r.id, meta = JSON.stringify({title: r.title, company: r.company || "", url: r.url, platform: r.platform || "", location: r.location || ""}), ref = r.referral;
+  const note = ref ? `Hi ${String(ref.name).split(" ")[0]}, I'm ${D.profile.first_name}, a final-year AI student. I just applied for ${r.title} at ${r.company}. I've built ${D.profile.projects[0].short}. Could I ask you for 10 minutes of advice about the team?` : "";
+  return `<p class="dim">${esc(r.company || "")} · ${esc(r.location || "")} · ${esc(r.platform || "")}</p><h2>${esc(r.title)}</h2>
+    <div class="acts"><a class="primary" href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(rk)}">Open the job</a>
+      <button class="ghost ${st(rk) === "queued" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="queued" data-meta='${esc(meta)}'>Let Claude fill it</button>
+      <button class="ghost ${st(rk) === "saved" ? "on" : ""}" data-act="role" data-key="${esc(rk)}" data-s="saved" data-meta='${esc(meta)}'>Save</button>
+      <button class="ghost" data-act="role" data-key="${esc(rk)}" data-s="hidden" data-meta='${esc(meta)}'>Not for me</button></div>
+    ${asked(rk, meta, "Did you submit the application?", "role", "applied")}
+    <h3>At a glance</h3><ul class="why"><li><span>Level</span><div>${r.level === "entry" ? "Entry level or internship" : "Not stated. Check before you apply"}</div></li>
+      <li><span>Source</span><div>${verdictTag(r.trust?.verdict)} ${esc([...(r.trust?.good || []), ...(r.trust?.warn || [])].join("; "))}</div></li>
+      ${r.pay_text ? `<li><span>Pay</span><div>${esc(r.pay_text)}</div></li>` : ""}<li><span>Found</span><div>${esc(ago(r.posted || r.first_seen))}${r.location_ok === false ? ", outside your cities" : ""}</div></li></ul>
+    ${(r.steps || []).length ? `<h3>How to apply</h3><ol class="dim" style="padding-left:20px;margin:0">${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+    ${r.keywords?.length ? `<h3>Words to use in your resume and answers</h3><div class="row">${r.keywords.map((k) => `<span class="tag who">${esc(k)}</span>`).join("")}</div>` : ""}
+    ${ref ? `<h3>Ask ${esc(ref.name)} for a referral</h3><p class="dim">${esc(ref.role || "")} ${ref.linkedin ? `<a href="${safeUrl(ref.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>` : ""}</p><textarea class="msg" id="refnote" aria-label="Referral message">${esc(note)}</textarea><button class="mini" data-act="copy" data-from="refnote">Copy</button>` : ""}
+    ${isOwner() ? `<h3>Something wrong?</h3><div class="row"><button class="mini warnbtn" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="scam">Report as a scam</button><button class="mini" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="senior">It's a senior job</button></div>` : ""}`;
+}
+
+/* ---------- APPLICATIONS ---------- */
+// The day's picks fill the queue by themselves: strong, clearly fresher-level, reachable from India (or the post sponsors the visa)
+const autoPicks = () => !isOwner() ? [] : shortlist().filter((j) => j.fit >= 70 && j.fresher_fit === "fits" && (j.reach !== "abroad" || ["sponsors", "relocation"].includes(j.visa)) && !st("role:" + j.id))
+  .sort((a, b) => (b.pack - a.pack) || b.fit - a.fit).slice(0, 5);
+const STAGES = [["applied", "Applied"], ["interview", "Interview"], ["offer", "Offer"]];
+function appsView() {
+  const all = Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && v.meta), q = all.filter(([, v]) => v.status === "queued"), auto = autoPicks();
+  const A = D.answers || {}, missing = (D.answer_fields || []).filter((k) => !A[k] && !["github", "portfolio", "how_heard", "notes", "expected_ctc"].includes(k));
+  const jm = (j) => JSON.stringify({title: j.title, company: j.company, url: j.url, platform: "Official careers site", location: j.location || "", resume: j.best || ""});
+  const line = (key, m, why, extra) => `<div class="line"><div><div class="t"><a href="${safeUrl(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a></div><div class="s">${esc(m.company || "")}${m.location ? " · " + esc(city(m.location)) : ""} · resume: ${esc(m.resume || "best match")} · ${why}</div></div><div class="row">${extra}</div></div>`;
+  const late = all.filter(([, v]) => v.status === "applied" && daysSince(v.updated) >= 7);
+  return bar("Applications") + `<p class="lead">You've applied to <b>${appliedWeek()}</b> this week. Rejected so far: ${all.filter(([, v]) => v.status === "rejected").length}.</p>
+    <section class="stagebox" id="apply-queue"><h2>Ready to apply (${q.length + auto.length})</h2>
+      <p class="lead">Tell Claude: <b>“apply to my Career Hub queue”</b>. It opens each job in your Chrome, fills the form with your saved answers and stops there. You check it and press Submit.</p>
+      ${missing.length ? `<p class="note">${plural(missing.length, "answer is", "answers are")} still empty, so forms can't be filled fully. <button class="mini" data-act="goto" data-to="me/answers">Fill them in once</button></p>` : ""}
+      ${q.length + auto.length ? `<div class="list" style="margin-top:10px">${q.map(([k, v]) => line(k, v.meta, "added by you", `<button class="mini" data-act="move" data-key="${esc(k)}" data-s="applied">I applied</button><button class="mini" data-act="move" data-key="${esc(k)}" data-s="saved">Take out</button>`)).join("")}
+        ${auto.map((j) => line("role:" + j.id, JSON.parse(jm(j)), `picked for you, fits ${j.fit}${j.pack ? ", answers ready" : ""}`, `<button class="mini" data-act="peek" data-id="${esc(j.id)}">Look</button><button class="mini" data-act="role" data-key="role:${esc(j.id)}" data-s="applied" data-meta='${esc(jm(j))}'>I applied</button><button class="mini" data-act="reject" data-id="${esc(j.id)}">Skip</button>`)).join("")}</div>` : '<p class="empty">Nothing waiting. New picks appear here by themselves after each update.</p>'}</section>
+    ${late.length ? `<section class="stagebox"><h2>Follow up (${late.length})</h2><p class="lead">No news for a week. Send this once to the recruiter or your contact there.</p><div class="list">${late.map(([k, v]) => { const t = `Hello, I applied for the ${v.meta.title} role at ${v.meta.company} last week and I'm still very interested. Is there anything else you need from me, or an update on the timeline? Thank you, ${D.profile.first_name}`;
+      return `<div class="line"><div><div class="t">${esc(v.meta.title)}</div><div class="s">${esc(v.meta.company)} · applied ${agoDays(v.updated)}</div></div><div class="row"><button class="mini" data-act="copy" data-t="${esc(t)}">Copy message</button><button class="mini" data-act="move" data-key="${esc(k)}" data-s="interview">They replied</button><button class="mini" data-act="move" data-key="${esc(k)}" data-s="rejected">Close it</button></div></div>`; }).join("")}</div></section>` : ""}
+    ${STAGES.map(([s, l]) => { const mine = all.filter(([, v]) => v.status === s).sort((a, b) => String(b[1].updated).localeCompare(a[1].updated));
+      return `<section class="stagebox"><h2>${l} (${mine.length})</h2>${mine.length ? `<div class="list">${mine.map(([k, v]) => `<div class="line"><div><div class="t"><a href="${safeUrl(v.meta.url)}" target="_blank" rel="noopener noreferrer">${esc(v.meta.title)}</a></div><div class="s">${esc(v.meta.company || v.meta.platform || "")} · since ${esc(String(v.updated).slice(0, 10))}</div></div>
+        <div class="row">${mover(k, s, [...STAGES, ["rejected", "Rejected"]])}</div></div>`).join("")}</div>` : `<p class="empty">${s === "applied" ? "Jobs move here when you say you applied." : "Nothing here yet."}</p>`}</section>`; }).join("")}`;
+}
+const mover = (k, s, opts) => `<select class="sel" aria-label="Stage" data-change="move" data-key="${esc(k)}">${opts.map(([v, l]) => `<option value="${v}" ${v === s ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+ACT.peek = (d) => { S.sel.jobs = "job:" + d.id; go("jobs", "foryou"); if (!wide()) { S.sel.jobs = "job:" + d.id; detail(); } };
+
+/* ---------- FREELANCE: direct clients ---------- */
+const FU1 = 3, FU2 = 7;                                  // days: one follow-up after 3, then closed after 7 more
+const OPENP = ["", "saved"];
+const toContact = () => (D.clients || []).filter((c) => OPENP.includes(st("client:" + c.id)));
+const openPosts = () => (D.gigs || []).filter((g) => g.contact && OPENP.includes(st("gig:" + g.id)));
+const inProgress = () => Object.entries(T()).filter(([k, v]) => /^(client|gig):/.test(k) && ["contacted", "bid", "followed", "talking", "won", "done"].includes(v.status) && v.meta && !(v.status === "followed" && daysSince(v.updated) > FU2));
+const dueFollow = () => inProgress().filter(([, v]) => ["contacted", "bid"].includes(v.status) && daysSince(v.updated) >= FU1);
+const sentWeek = () => Object.entries(T()).filter(([k, v]) => /^(client|gig):/.test(k) && ["contacted", "bid", "followed", "talking", "won"].includes(v.status) && Date.parse(v.updated) > weekAgo()).length;
+const monthEarned = () => { const m = new Date().toISOString().slice(0, 7); return (D.tracker.earnings || []).filter((e) => String(e.date).startsWith(m)).reduce((a, e) => a + Number(e.amount_inr || 0), 0); };
+const cMeta = (c) => ({title: c.name, company: c.kind, url: c.map, platform: "Local business", location: c.area, phone: c.phone || "", email: c.email || ""});
+const gMeta = (g) => ({title: g.title, company: g.company || "", url: g.url, platform: g.source, location: "", email: g.contact?.kind === "email" ? g.contact.to : ""});
+function freeView() {
+  const q = (S.f.q || "").toLowerCase().trim(), n = S.n || 40, tab = S.tab;
+  if (tab === "progress") return bar("Freelance") + progressView();
+  if (tab === "money") return bar("Freelance") + moneyView();
+  const w = sentWeek(), due = dueFollow();
+  if (tab === "posts") {
+    const rows = openPosts().filter((g) => hit(q, g.title, g.company, g.desc));
+    return bar("Freelance", findBox("Search posts")) + `<p class="lead">Contract and part-time work where you write to the company directly. No bidding sites, nothing to join.</p>` +
+      panes(() => rows.slice(0, n).map((g) => item("gig:" + g.id, esc(g.title), `${esc(g.company || g.source)} · ${g.contact.kind === "email" ? '<span class="tA">email in the post</span>' : "their own form"}${g.pay_text ? " · " + esc(g.pay_text) : ""} · ${esc(ago(g.posted || g.first_seen))}${g.eligibility === "check" ? ' · <span class="tC">ask if India is fine</span>' : ""}`, g.score, numCls(g.score))).join(""), rows.slice(0, n).map((g) => "gig:" + g.id),
+        "No direct posts right now. New ones are looked for with every update.");
+  }
+  const areas = [...new Set((D.clients || []).map((c) => c.area))], fA = fsel("area", areas), info = D.clients_info || {};
+  const rows = toContact().filter((c) => fA.includes(c.area) && (!S.f.wa || c.mobile) && hit(q, c.name, c.kind, c.area));
+  return bar("Freelance", findBox("Clinic, cafe, Borivali", areas.length > 0)) + (S.panel && areas.length ? `<div class="filters"><div class="frow" data-all='${esc(JSON.stringify(areas))}'><span class="lab">Area</span>${chips(areas, fA, "area")}</div><div class="frow"><span class="lab">Show</span>${tog("wa", "Only mobile numbers")}</div></div>` : "") +
+    `<p class="lead">You've messaged <b>${w}</b> this week. ${w >= 10 ? "That's your target of 10." : `${10 - w} more to reach 10.`} Earned this month: <b>${inr(monthEarned())}</b>.${due.length ? ` <button class="mini" data-tab="progress">${plural(due.length, "follow-up")} due</button>` : ""}</p>
+    ${D.offer && !(D.offer.price && D.offer.portfolio) ? `<p class="note">Your messages have no ${[D.offer.price ? "" : "price", D.offer.portfolio ? "" : "link to your work"].filter(Boolean).join(" and no ")} yet. <button class="mini" data-act="goto" data-to="me/offer">Add it once</button></p>` : ""}` +
+    panes(() => rows.slice(0, n).map((c) => item("client:" + c.id, esc(c.name), `${esc(c.kind[0].toUpperCase() + c.kind.slice(1))} · ${esc(c.area)} · no website found`, c.mobile ? "WhatsApp" : c.phone ? "Call" : "Email", "w")).join("") + (rows.length > n ? `<button class="more" data-act="morerows">Show more (${rows.length - n} left)</button>` : ""), rows.slice(0, n).map((c) => "client:" + c.id),
+      q || S.f.wa || fA.length < areas.length ? "Nothing matches. Clear the search or widen the filters." : `The first list is being prepared${info.unchecked ? `: ${info.unchecked} businesses found, and each is being checked for a website` : ""}. It fills by itself with the next updates.`);
+}
+function sendBox(key, text, subject, ch) {                 // ch: {mobile, phone, email}
+  const draft = S.draft[key] ?? text;
+  return `<textarea class="msg" id="msg" data-k="${esc(key)}" aria-label="Your message">${esc(draft)}</textarea>
+    <div class="acts">${ch.mobile ? `<button class="primary" data-act="send" data-how="wa" data-to="${esc(ch.phone)}" data-key="${esc(key)}">Open in WhatsApp</button>` : ""}
+      ${ch.email ? `<button class="${ch.mobile ? "ghost" : "primary"}" data-act="send" data-how="mail" data-to="${esc(ch.email)}" data-sub="${esc(subject)}" data-key="${esc(key)}">Open in email</button>` : ""}
+      ${ch.phone ? `<button class="${ch.mobile || ch.email ? "ghost" : "primary"}" data-act="send" data-how="tel" data-to="${esc(ch.phone)}" data-key="${esc(key)}">Call ${esc(ch.phone.replace("+91", ""))}</button>` : ""}
+      <button class="ghost" data-act="copy" data-from="msg">Copy</button></div>`;
+}
+ACT.send = (d) => {                                       // opens YOUR app with the text filled in; nothing is sent from here
+  const t = encodeURIComponent($("#msg")?.value || "");
+  const u = d.how === "wa" ? `https://wa.me/${d.to.replace(/\D/g, "")}?text=${t}` : d.how === "mail" ? `mailto:${encodeURIComponent(d.to).replace("%40", "@")}?subject=${encodeURIComponent(d.sub)}&body=${t}` : `tel:${d.to.replace(/[^\d+]/g, "")}`;
+  if (d.how === "wa") window.open(u, "_blank", "noopener"); else location.href = u;
+  ACT.opened({key: d.key});
+};
+document.addEventListener("input", (e) => { if (e.target.id === "msg") S.draft[e.target.dataset.k] = e.target.value; });
+ACT.sent = (d) => { delete S.draft[d.key]; return mark(d.key, d.s, d.meta && d.meta !== "null" ? JSON.parse(d.meta) : undefined, d.s === "contacted" ? "Noted. You'll be reminded in 3 days" : d.s === "hidden" ? "Removed from your list" : "Saved"); };
+ACT.lang = (d) => { S.lang = d.v; delete S.draft[d.key]; detail(); };
+function clientDetail(c) {
+  if (!c) return "<p>This business is no longer listed.</p>";
+  const key = "client:" + c.id, meta = JSON.stringify(cMeta(c)), g = "https://www.google.com/search?q=" + encodeURIComponent(`${c.name} ${c.area}`);
+  return `<p class="dim">${esc(c.kind[0].toUpperCase() + c.kind.slice(1))} · ${esc(c.address ? c.address + ", " + c.area : c.area)}</p><h2 dir="auto">${esc(c.name)}</h2>
+    <h3>1. Check it yourself</h3><p class="dim">A web search found no website for them, but a search can miss one.</p>
+    <div class="row"><a class="mini" href="${esc(g)}" target="_blank" rel="noopener noreferrer">Look them up on Google</a><button class="mini" data-act="sent" data-key="${esc(key)}" data-s="hidden" data-meta='${esc(meta)}'>They have a website, or it's closed</button></div>
+    <h3>2. Send this message</h3>
+    <div class="seg" role="group" aria-label="Language">${[["en", "English"], ["hi", "Hinglish"]].concat(c.phone ? [["call", "What to say on a call"]] : []).map(([v, l]) => `<button data-act="lang" data-key="${esc(key)}" data-v="${v}" aria-pressed="${S.lang === v}">${l}</button>`).join("")}</div>
+    ${sendBox(key, c.msg[S.lang] || c.msg.en, c.msg.subject, c)}
+    ${asked(key, meta, "Did you send it?", "sent", "contacted")}
+    <h3>3. What happens next</h3><p class="dim">You get a reminder to follow up once, 3 days later. If they say yes, make the sample page with Claude and move them to Talking. If they say no, remove them and don't message again.</p>
+    ${c.hours ? `<p class="small dim">Open: ${esc(c.hours)}</p>` : ""}<p class="small dim"><a href="${safeUrl(c.map)}" target="_blank" rel="noopener noreferrer">On the map</a>. Business data © OpenStreetMap contributors.</p>`;
+}
+function postDetail(g) {
+  if (!g) return "<p>This post is no longer listed.</p>";
+  const key = "gig:" + g.id, meta = JSON.stringify(gMeta(g)), mail = g.contact?.kind === "email", ai = g.ai || {};
+  return `<p class="dim">${esc(g.company || "")} · ${esc(g.source)}</p><h2>${esc(g.title)}</h2>
+    ${ai.summary ? `<p>${esc(ai.summary)}</p>` : ""}
+    ${mail && ai.proposal ? `<h3>Your email</h3>${sendBox(key, ai.proposal, "About your post: " + g.title, {email: g.contact.to})}` : `<div class="acts"><a class="primary" href="${safeUrl(mail ? g.url : g.contact.to)}" target="_blank" rel="noopener noreferrer" data-act="opened" data-key="${esc(key)}">${mail ? "Open the post" : "Open their form"}</a>${mail ? `<button class="ghost" data-act="copy" data-t="${esc(g.contact.to)}">Copy ${esc(g.contact.to)}</button>` : ""}</div>
+      ${ai.proposal ? `<h3>A draft you can paste</h3><textarea class="msg" id="msg" data-k="${esc(key)}" aria-label="Draft">${esc(S.draft[key] ?? ai.proposal)}</textarea><button class="mini" data-act="copy" data-from="msg">Copy</button>` : ""}`}
+    ${asked(key, meta, "Did you send it?", "sent", "contacted")}
+    <h3>At a glance</h3><ul class="why"><li><span>Pay</span><div>${esc(g.pay_text || "Not stated. Ask before you start")}</div></li>${ai.est_hours ? `<li><span>Time</span><div>About ${esc(ai.est_hours)} hours (AI estimate)</div></li>` : ""}
+      <li><span>India</span><div>${g.eligibility === "ok" ? "Open to India or worldwide" : "Not stated. Ask first"}</div></li><li><span>Posted</span><div>${esc(ago(g.posted || g.first_seen))}</div></li></ul>
+    ${(ai.red_flags || []).map((x) => `<p class="flag warn">${esc(x)}</p>`).join("")}
+    <h3>What the post says</h3><div class="desc">${esc(g.desc || "")}</div>
+    <div class="acts"><button class="ghost" data-act="sent" data-key="${esc(key)}" data-s="hidden" data-meta='${esc(meta)}'>Not for me</button><button class="mini warnbtn" data-act="fb" data-kind="gig" data-id="${esc(g.id)}" data-v="scam">Report as a scam</button></div>`;
+}
+function progressView() {
+  const P = inProgress(), due = dueFollow().map(([k]) => k), grp = [["Follow up now", P.filter(([k]) => due.includes(k))], ["Waiting for a reply", P.filter(([k, v]) => ["contacted", "bid", "followed"].includes(v.status) && !due.includes(k))],
+    ["Talking", P.filter(([, v]) => v.status === "talking")], ["Won, work to do", P.filter(([, v]) => ["won", "done"].includes(v.status))]];
+  const opts = [["contacted", "Message sent"], ["followed", "Followed up"], ["talking", "Talking"], ["won", "Won"], ["lost", "Said no"]];
+  const fu = (k, v) => { const c = k.startsWith("client:") && byId(D.clients || [], k.slice(7)); return c ? c.msg["follow_" + (S.lang === "hi" ? "hi" : "en")] : `Hello, ${D.profile.first_name} here. I wrote a few days ago about "${v.meta.title}". Is it still open? I can start this week.`; };
+  return grp.map(([l, rows], i) => i === 0 && !rows.length ? "" : `<section class="stagebox"><h2>${l} (${rows.length})</h2>${rows.length ? `<div class="list">${rows.map(([k, v]) => { const m = v.meta, wa = /^\+91[6-9]\d{9}$/.test(m.phone || "");
+    return `<div class="line"><div><div class="t" dir="auto">${esc(m.title)}</div><div class="s">${esc([m.company, m.location, m.platform].filter(Boolean).join(" · "))} · last step ${agoDays(v.updated)}</div></div><div class="row">
+      ${i === 0 ? `${wa ? `<a class="mini" href="https://wa.me/${m.phone.slice(1)}?text=${encodeURIComponent(fu(k, v))}" target="_blank" rel="noopener noreferrer">Follow up on WhatsApp</a>` : m.email ? `<a class="mini" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Following up")}&body=${encodeURIComponent(fu(k, v))}">Follow up by email</a>` : `<button class="mini" data-act="copy" data-t="${esc(fu(k, v))}">Copy follow-up</button>`}<button class="mini" data-act="move" data-key="${esc(k)}" data-s="followed">Sent</button>` : ""}
+      ${v.status === "won" || v.status === "done" ? `<button class="primary" data-act="paid" data-key="${esc(k)}">I got paid</button>` : ""}${mover(k, v.status === "bid" ? "contacted" : v.status === "done" ? "won" : v.status, opts)}</div></div>`; }).join("")}</div>` : `<p class="empty">Nothing here yet.</p>`}</section>`).join("") +
+    '<p class="small dim">A business that stays silent for 7 days after your follow-up leaves this list by itself.</p>';
+}
+ACT.paid = (d) => { const v = T()[d.key]; S.payKey = d.key; openDlg(`<h2>Payment from ${esc(v.meta.title)}</h2><p class="sub">This logs it under Money and closes the job.</p><div class="formrow"><label class="field">Amount in rupees<input id="eAmt" type="number" inputmode="numeric" min="1"></label><label class="field">Date<input id="eDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label></div><div class="acts"><button class="primary" data-act="paidsave">Save</button><button class="ghost" data-act="close">Cancel</button></div>`); };
+ACT.paidsave = async () => {
+  const k = S.payKey, v = T()[k];
+  try { const r = await post("/api/earning", {date: $("#eDate").value, amount_inr: $("#eAmt").value, source: v.meta.title, note: v.meta.platform}); D.tracker.earnings = r.earnings; }
+  catch (e) { toast("Check the date and amount", true); return; }
+  closeSheet(); await track(k, "paid"); toast("Payment saved");
+};
+function moneyView() {
+  const e = D.tracker.earnings || [], tot = e.reduce((a, x) => a + Number(x.amount_inr || 0), 0);
+  return `<p class="lead">This month: <b>${inr(monthEarned())}</b> of your ${inr(D.goal[0])} goal. In total: <b>${inr(tot)}</b>.</p>
+    <div class="filters"><div class="formrow"><label class="field">Date<input id="eDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="field">Amount in rupees<input id="eAmt" type="number" inputmode="numeric" min="1"></label>
+      <label class="field">From<input id="eSrc" maxlength="120"></label><label class="field">Note<input id="eNote" maxlength="300"></label><button class="primary" data-act="addearn">Add payment</button></div></div>
+    ${e.length ? `<div class="list">${e.slice().reverse().map((x) => `<div class="line"><div><div class="t">${esc(x.source || "Payment")}</div><div class="s">${esc(x.date)} ${esc(x.note || "")}</div></div><b>${inr(x.amount_inr)}</b></div>`).join("")}</div>` : '<p class="empty">No payments yet. When a client pays, press “I got paid” and it appears here.</p>'}
+    <h2 style="font-size:18px;font-weight:600;margin:26px 0 8px">Before you start any work</h2><ul class="dim" style="margin:0;padding-left:20px;max-width:70ch"><li>Agree in writing on what you will make, the price and the date.</li><li>Ask for part of the price first. Never pay a client or a site to get work.</li><li>Client abroad: use Wise or Payoneer and keep the bank's receipt for each payment.</li><li>Freelance income is taxable in India. Keep every invoice.</li></ul>`;
+}
+
+/* ---------- ME ---------- */
+const answersPage = () => `<div class="page-head"><h2>My answers</h2><p>Fill these in once. Claude uses them when you ask it to fill a form. Private to your profile.</p></div>
+  <div class="formrow">${(D.answer_fields || []).map((k) => `<label class="field">${esc(LABELS[k] || k)}<input data-ans="${k}" maxlength="300" value="${esc((D.answers || {})[k] || "")}"></label>`).join("")}</div>
+  <div class="acts"><button class="primary" data-act="saveanswers">Save answers</button></div>`;
+const offerPage = () => `<div class="page-head"><h2>My offer</h2><p>This goes into every message to a local business. Leave a box empty and the message leaves it out.</p></div>
+  <div class="formrow"><label class="field">Price for a one-page website, in rupees<input id="oPrice" inputmode="numeric" maxlength="7" value="${esc(D.offer?.price || "")}"></label><label class="field">Link to your work<input id="oLink" type="url" maxlength="200" placeholder="https://" value="${esc(D.offer?.portfolio || "")}"></label></div>
+  <div class="acts"><button class="primary" data-act="saveoffer">Save offer</button></div>`;
+ACT.saveoffer = async () => { try { await post("/api/offer", {price: $("#oPrice").value, portfolio: $("#oLink").value}); toast("Saved. Every message now uses it"); await load(true); } catch (e) { let m = "Couldn't save"; try { m = JSON.parse(e.message).detail || m; } catch (_) {} toast(m, true); } };
+const companiesPage = () => { const C = D.careers || {rows: []}; return `<div class="page-head"><h2>Companies</h2><p>${plural(C.companies?.length || 0, "company", "companies")} checked with every update. Add any that's missing.</p></div>${companyPanel(C)}${learnPanel(C.learn || {})}`; };
+const PAGES_ME = {resumes: () => careerResumes(), answers: answersPage, offer: offerPage, startups: () => careerCompanies(), companies: companiesPage, sites: () => careerSites(), settings: () => pageSettings(), safety: () => pageSafety(), status: () => pageStatus()};
+const meView = () => `<div class="bar"><h1>Me</h1></div><div class="me"><nav aria-label="Me">${tabsOf("me").map(([k, l]) => `<button data-tab="${k}" ${k === S.tab ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav><div>${PAGES_ME[S.tab]()}</div></div>`;
 
 const isStartupTier = (t) => /^[12]/.test(String(t || ""));
 function careerCompanies() {
@@ -565,16 +827,16 @@ function companyDlg(key) {
   const roles = D.roles.filter((r) => r.company_key === key);
   openDlg(`<button class="x" data-act="close">✕</button><h2>${esc(c.company)}</h2>
     <p class="sub">${esc(c.tier)} · ${esc(c.fields)} · ${esc(c.city || "")}${c.founded ? " · founded " + esc(c.founded) : ""}${c.last_round ? " · " + esc(c.last_round) + " " + esc(c.last_round_date || "") : ""}</p>
-    <div class="row"><select class="sel" data-change="costatus" data-key="${esc(key)}">${opts.map((o) => `<option ${o === cur ? "selected" : ""}>${o}</option>`).join("")}</select>${c.website ? `<a class="ghost" href="${safeUrl(c.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}</div>
+    <div class="row"><select class="sel" data-change="costatus" data-key="${esc(key)}">${opts.map((o) => `<option ${o === cur ? "selected" : ""}>${o}</option>`).join("")}</select>${c.website ? `<a class="ghost" href="${safeUrl(c.website)}" target="_blank" rel="noopener">Website</a>` : ""}</div>
     <p>${esc(c.what || "")}</p>
     ${c.products ? `<p class="dim"><b>Products:</b> ${esc(c.products)}</p>` : ""}${c.research ? `<p class="dim"><b>Research:</b> ${esc(c.research)}</p>` : ""}
     <h3>Talking point</h3><p class="dim">${esc(c.talking_point || "")}</p>
     <h3>People</h3>${c.contacts.map((p) => `<div class="card"><div class="card-top"><span>${esc(p.category || "")}</span><span>sure they work there: ${esc(p.person_confidence || "")}</span></div><h4>${esc(p.name)} <span class="dim small">${esc(p.role || "")}</span></h4>
-      <div class="meta">${p.email ? `<span class="score ${gradeCls(p.email_grade)}">${esc(p.email_grade)}</span><span class="tag who">${esc(p.email)}</span>` : '<span class="tag">no email</span>'}${p.linkedin ? `<a class="mini" href="${safeUrl(p.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div>
+      <div class="meta">${p.email ? `<span class="score ${gradeCls(p.email_grade)}">${esc(p.email_grade)}</span><span class="tag who">${esc(p.email)}</span>` : '<span class="tag">no email</span>'}${p.linkedin ? `<a class="mini" href="${safeUrl(p.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>` : ""}</div>
       ${p.verification ? `<p class="flag warn">${esc(p.verification)}</p>` : ""}</div>`).join("") || '<p class="empty">No people found yet.</p>'}
     ${c.linkedin_note ? `<h3>LinkedIn note</h3><pre class="copy">${esc(c.linkedin_note)}</pre><button class="mini" data-act="copy" data-t="${esc(c.linkedin_note)}">Copy</button>` : ""}
     ${c.email_draft ? `<h3>Email draft — ${esc(c.email_subject || "")}</h3><pre class="copy">${esc(c.email_draft)}</pre><button class="mini" data-act="copy" data-t="${esc(c.email_draft)}">Copy</button>` : ""}
-    ${roles.length ? `<h3>Open entry-level roles here</h3>${roles.map((r) => `<p><a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a> <span class="faint">${esc(r.location || "")}</span></p>`).join("")}` : ""}`);
+    ${roles.length ? `<h3>Open entry-level roles here</h3>${roles.map((r) => `<p><a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a> <span class="faint">${esc(r.location || "")}</span></p>`).join("")}` : ""}`);
 }
 
 function careerSites() {
@@ -583,110 +845,34 @@ function careerSites() {
     <div class="note ${alerts.ok ? "good" : ""}">${alerts.ok ? "✓ Your job-alert emails are connected. New alerts become checked cards in Jobs." : "Set up job alerts (steps below) and add your Gmail app password to the repo secrets. Every alert then becomes a checked card in Jobs, with scams filtered."}</div>
     <div class="bar-head"><h3>Search now</h3></div>
     <div class="grid2">${D.links.map((l) => `<article class="card"><div class="card-top"><span>${esc(l.role)}</span><span>${esc(l.location)}</span></div>
-      <div class="linkset">${l.links.map(([n, u]) => `<a class="mini" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${esc(n)} ↗</a>`).join("")}</div></article>`).join("")}</div>
+      <div class="linkset">${l.links.map(([n, u]) => `<a class="mini" href="${safeUrl(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join("")}</div></article>`).join("")}</div>
     <div class="bar-head"><h3>How to apply on each platform</h3></div>
     <div class="grid2">${D.playbook.map((p) => `<article class="card"><h4>${esc(p.platform)}</h4><ol class="small dim" style="margin:0;padding-left:18px">${p.apply.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${p.alerts ? `<p class="flag ok">Alerts: ${esc(p.alerts)}</p>` : ""}</article>`).join("")}</div>`;
 }
 
-/* ---------- pages: FREELANCE ---------- */
-function freeToday() {
-  const gigs = openGigs(), new24 = gigs.filter((g) => Date.now() / 1000 - (g.first_seen || 0) < 86400).length;
-  const earned = monthEarned(), [lo, hi] = D.goal;
-  const nextP = D.platforms.filter((p) => p.priority < 9 && st("platform:" + p.name, "not applied") === "not applied").sort((a, b) => a.priority - b.priority).slice(0, 2);
-  const active = D.platforms.filter((p) => st("platform:" + p.name) === "active");
-  return `<section class="stage"><div class="orb fl"></div>
-    <div class="eyebrow">Freelance · under ${D.hours} h a week · goal ${inr(lo)}–${inr(hi)} / month</div>
-    <h1>Let's earn,<br>${esc(D.profile.first_name)}.</h1>
-    <p class="lede">${new24} new gigs since yesterday, with scams, low pay and non-India jobs already removed. Bid on two using the ready drafts, then do the work at the weekend.</p>
-    <div class="row"><button class="primary" data-tab="gigs">See gigs</button><button class="ghost" data-tab="ai">AI-task platforms</button></div></section>
-  <div class="kpis">
-    <div class="kpi"><span class="k">New gigs · 24 h</span><b>${new24}</b><p>${gigs.length} open in total.</p></div>
-    <div class="kpi"><span class="k">Bids this week</span><b>${countStatus("gig:", ["bid", "won", "done", "paid"], weekAgo())}</b><p>Target: 5–8 a week.</p></div>
-    <div class="kpi"><span class="k">Earned this month</span><b class="tA">${inr(earned)}</b><div class="split"><i style="width:${Math.min(100, earned / lo * 100)}%"></i></div><p>Goal ${inr(lo)}–${inr(hi)}.</p></div>
-    <div class="kpi"><span class="k">AI platforms active</span><b class="tB">${active.length}</b><p>Aim for 2 active.</p></div>
-  </div>
-  <div class="board">
-    <section class="col"><header><h3>1 · Bid</h3><span class="count">best new</span></header>${gigs.slice(0, 3).map((g) => gigCard(g, true)).join("") || '<p class="empty">No gigs yet. The radar runs every 6 hours.</p>'}</section>
-    <section class="col"><header><h3>2 · AI tasks</h3></header>
-      ${active.length ? `<article class="card"><h4>Active: ${esc(active.map((p) => p.name).join(", "))}</h4><p class="sum">Check them for new tasks. Steady, weekly pay.</p></article>` : ""}
-      ${nextP.map((p) => `<article class="card"><div class="card-top"><span>India: ${esc(p.india)}</span></div><h4>Apply to ${esc(p.name)}</h4><p class="sum">${esc(p.fit)} · ${esc(p.pay)}</p><div class="card-foot"><a class="primary" href="${safeUrl(p.url)}" target="_blank" rel="noopener">Apply ↗</a><button class="mini" data-tab="ai">Track</button></div></article>`).join("")}</section>
-    <section class="col"><header><h3>3 · This week</h3></header><ol class="steps">
-      <li><b>Daily · 10 min</b><p>Bid on 1–2 gigs from the morning email.</p></li>
-      <li><b>Once · 1 h</b><p>One AI-platform application until two are active.</p></li>
-      <li><b>Weekend · 4–6 h</b><p>Do the paid work, then log it in Earnings.</p></li></ol></section></div>`;
-}
-
-function freeGigs() {
-  const types = D.settings.gig_types.map((t) => D.catalog.gig_types[t]);
-  const srcs = [...new Set(D.gigs.map((g) => g.source))];
-  const fTy = fsel("gtype", types), fSr = fsel("gsrc", srcs), q = (S.f.q || "").toLowerCase();
-  const list = openGigs().filter((g) => fTy.includes(D.catalog.gig_types[g.category]) && fSr.includes(g.source) &&
-    (!S.f.foreign || g.pays_foreign) &&
-    (!q || `${g.title} ${g.company} ${g.desc}`.toLowerCase().includes(q)));
-  return `<div class="page-head"><h2>Gigs</h2><p>Paid freelance and contract work you can take from India. Already removed: scams, not open to India, under ₹500/hr, and senior-only roles. Full-time jobs are on the Career side.</p></div>
-    <div class="filters"><div class="frow"><input class="search" id="q" placeholder="Search gigs…" value="${esc(S.f.q || "")}">
-      <button class="mini ${S.f.foreign ? "on" : ""}" data-act="foreign" title="Only gigs with a stated budget in USD, EUR, GBP…">Pays in $ / € / £</button></div>
-      <div class="frow" data-all='${esc(JSON.stringify(types))}'><span class="lab">Type</span>${chips(types, fTy, "gtype")}</div>
-      <div class="frow" data-all='${esc(JSON.stringify(srcs))}'><span class="lab">Source</span>${chips(srcs, fSr, "gsrc")}</div></div>
-    <p class="dim small">${list.length} gigs</p>
-    <div class="grid2">${list.slice(0, 120).map((g) => gigCard(g)).join("") || '<p class="empty">No gigs match.</p>'}</div>`;
-}
-
-function freeAI() {
-  const opts = ["not applied", "applied", "onboarding", "active", "rejected"];
-  return `<div class="page-head"><h2>AI-task platforms</h2><p>Paid AI-training and evaluation work (coding, maths, STEM). Flexible hours, paid weekly. Never pay anything to join. Pay and India eligibility are as reported in Oct 2026, so check each site.</p></div>
-    <div class="grid2">${D.platforms.slice().sort((a, b) => a.priority - b.priority).map((p) => `<article class="card">
-      <div class="card-top"><span>India: ${esc(p.india)}</span><span>${esc(p.payout)}</span></div>
-      <h4><a href="${safeUrl(p.url)}" target="_blank" rel="noopener">${esc(p.name)} ↗</a></h4><p class="sum">${esc(p.fit)} · ${esc(p.pay)}</p>
-      <div class="card-foot"><span class="tag ${p.priority === 1 ? "bA" : p.priority >= 9 ? "bD" : "bB"}">${p.priority === 1 ? "Top pick" : p.priority >= 9 ? "Not for India" : "Good"}</span>
-      <select class="sel" data-change="pfstatus" data-name="${esc(p.name)}" ${p.priority >= 9 ? "disabled" : ""}>${opts.map((o) => `<option ${o === st("platform:" + p.name, "not applied") ? "selected" : ""}>${o}</option>`).join("")}</select></div></article>`).join("")}</div>`;
-}
-const freePipe = () => `<div class="page-head"><h2>Pipeline</h2><p>Gigs you saved or bid on. Move them along. When one is paid, log it in Earnings.</p></div>
-  ${boardOf("gig:", [["saved", "Saved"], ["bid", "Bid sent"], ["won", "Won"], ["done", "Done"]], "Nothing here yet")}
-  <p class="faint small">Paid: ${countStatus("gig:", ["paid"])} · Lost: ${countStatus("gig:", ["lost"])}</p>`;
-
-function freeEarn() {
-  const e = D.tracker.earnings || [], by = {};
-  e.forEach((x) => { const m = String(x.date).slice(0, 7); by[m] = (by[m] || 0) + Number(x.amount_inr || 0); });
-  const months = Object.keys(by).sort().slice(-8), max = Math.max(D.goal[0], ...Object.values(by), 1);
-  return `<div class="page-head"><h2>Earnings</h2><p>Log every payment. The bars show each month against your ${inr(D.goal[0])}–${inr(D.goal[1])} goal.</p></div>
+/* ---------- RESUMES ---------- */
+function careerResumes() {
+  const R = D.resumes || [];
+  return `<div class="page-head"><h2>Resumes</h2><p>Upload each version of your resume (PDF, DOCX or TXT, up to 3 MB). Career Hub reads the text and uses it to score every big-company job and to tell you which version to send. Only the text is kept, in your private data store — never on GitHub. Delete any time.</p></div>
     <div class="filters"><div class="formrow">
-      <label class="field">Date<input id="eDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
-      <label class="field">Amount (₹)<input id="eAmt" type="number" min="1" step="100"></label>
-      <label class="field">From<input id="eSrc" placeholder="client / platform"></label>
-      <label class="field">Note<input id="eNote"></label>
-      <button class="primary" data-act="addearn">Add</button></div></div>
-    <div class="bars">${months.map((m) => `<div><span>${inr(by[m])}</span><i style="height:${Math.max(4, by[m] / max * 120)}px"></i><span>${m.slice(2)}</span></div>`).join("") || '<p class="empty">No earnings logged yet. The first one is the hardest.</p>'}</div>
-    <div class="tbl" style="margin-top:14px"><table><thead><tr><th>Date</th><th>Amount</th><th>From</th><th>Note</th></tr></thead><tbody>
-    ${e.slice().reverse().map((x) => `<tr><td>${esc(x.date)}</td><td>${inr(x.amount_inr)}</td><td>${esc(x.source)}</td><td class="dim">${esc(x.note)}</td></tr>`).join("")}</tbody></table></div>`;
+      <label class="field">Name for this version<input id="rName" maxlength="40" placeholder="e.g. ML engineer"></label>
+      <label class="field">File<input id="rFile" type="file" accept=".pdf,.docx,.txt"></label>
+      <button class="primary" data-act="rup">Upload</button></div></div>
+    ${R.length ? `<div class="grid2">${R.map((r) => `<article class="card"><div class="card-top"><span>${esc(r.filename || "")}</span><span>${esc(ago(r.uploaded))}</span></div>
+      <h4>${esc(r.name)}</h4><p class="sum">${r.skills.length} skills found · ${r.chars} characters of text</p>
+      <div class="meta">${r.skills.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>
+      <div class="card-foot"><span class="small faint">Wrong skills? The resume text is what counts — check the PDF exports as text.</span><button class="mini warnbtn" data-act="rdel" data-n="${esc(r.name)}">Delete</button></div></article>`).join("")}</div>`
+      : '<p class="empty">No resumes yet.</p>'}`;
 }
-
-function freeKit() {
-  const P = D.profile;
-  const overview = `I'm ${P.first_name}, ${P.intro}. I build practical AI tools in Python: LLM apps and chatbots (LangGraph, RAG with FAISS), computer vision, data automation and optimisation. Recent work: ${P.projects.slice(0, 3).map((p) => p.short).join("; ")}. I keep scope small and clear, share progress early, and deliver clean, documented code.`;
-  return `<div class="page-head"><h2>Toolkit</h2><p>Copy-paste profile text, starting rates and the proposal formula.</p></div>
-    <div class="grid2"><article class="card"><h4>Headline</h4><pre class="copy">${esc(P.headline)}</pre><button class="mini" data-act="copy" data-t="${esc(P.headline)}">Copy</button></article>
-    <article class="card"><h4>Profile overview (Freelancer.com, Upwork, Contra)</h4><pre class="copy">${esc(overview)}</pre><button class="mini" data-act="copy" data-t="${esc(overview)}">Copy</button></article></div>
-    <div class="bar-head"><h3>Starting rates</h3></div>
-    <div class="tbl"><table><thead><tr><th>Work</th><th>Start</th><th>After 5 good reviews</th></tr></thead><tbody>
-      <tr><td>Small Python, scraping or automation task</td><td>₹2,000–₹6,000 fixed (or $10–15/hr)</td><td>$20–30/hr</td></tr>
-      <tr><td>LLM chatbot / RAG prototype</td><td>₹8,000–₹25,000 fixed</td><td>$25–40/hr</td></tr>
-      <tr><td>Technical article (1,000–1,500 words)</td><td>₹2,000–₹4,000</td><td>₹5,000+</td></tr>
-      <tr><td>AI-task platforms</td><td>the platform's rate</td><td>higher tiers unlock with quality</td></tr></tbody></table></div>
-    <div class="bar-head"><h3>Getting paid in dollars</h3><span class="faint small">Gigs with a stated $/€/£ budget have a "Pays in USD" tag — use the filter on the Gigs tab.</span></div>
-    <div class="tbl"><table><thead><tr><th>Where</th><th>How it reaches you</th></tr></thead><tbody>
-      <tr><td>Freelancer.com, remote boards, HN threads</td><td>Collected 4× a day into Gigs and Jobs (filter: <b>Pays in $ / € / £</b>, <b>International only</b>)</td></tr>
-      <tr><td>Upwork</td><td>No public feed since Aug 2024, so Career Hub can't collect it. Make a profile, save 2–3 searches (Python automation, AI chatbot) and turn on job alerts in Upwork's own settings.</td></tr>
-      <tr><td>AI-task platforms (Outlier, Mercor, Alignerr…)</td><td>Pay in USD per hour — see the AI tasks tab</td></tr>
-      <tr><td>Receiving money</td><td>Use the platform's own payout to your Indian bank or PayPal. Never pay to "unlock" a payment — that is the most common gig scam.</td></tr></tbody></table></div>
-    <div class="bar-head"><h3>Proposal formula</h3></div>
-    <ol class="steps"><li><b>Their problem first</b><p>Use their own words, not "I".</p></li><li><b>One proof</b><p>A project or skill that matches.</p></li>
-      <li><b>Your first step</b><p>Show you've already thought about it.</p></li><li><b>One question</b><p>It starts a conversation. Send within hours while bids are low.</p></li></ol>
-    <div class="bar-head"><h3>Getting paid</h3></div>
-    <ol class="steps"><li><b>Platforms</b><p>Use the built-in payout: PayPal, Payoneer, Wise, Stripe or Deel.</p></li>
-      <li><b>Direct clients abroad</b><p>Wise or Payoneer. Send an invoice and keep each payment's FIRA/FIRC from your bank.</p></li>
-      <li><b>Tax</b><p>Freelance income is taxable in India. Keep every invoice and ask a CA before your first ITR with freelance income.</p></li></ol>`;
-}
+ACT.rup = async () => {
+  const f = $("#rFile").files[0], name = $("#rName").value.trim() || (f && f.name.replace(/\.[^.]+$/, "").slice(0, 40));
+  if (!f) { toast("Pick a file first", true); return; }
+  if (f.size > 3 * 1024 * 1024) { toast("File must be under 3 MB", true); return; }
+  const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(",")[1]); rd.onerror = no; rd.readAsDataURL(f); });
+  try { const r = await post("/api/resume", {name, filename: f.name, data}); toast(`Saved “${r.name}” — ${r.skills.length} skills found`); await load(true); }
+  catch (e) { let m = "Upload failed"; try { m = JSON.parse(e.message).detail || m; } catch (_) {} toast(m, true); }
+};
+ACT.rdel = async (d) => { try { await post("/api/resume/delete", {name: d.n}); toast("Deleted"); await load(true); } catch (e) { toast("Couldn't delete", true); } };
 
 /* ---------- pages: GLOBAL ---------- */
 function profileSettings() {
@@ -724,7 +910,7 @@ function pageSettings() {
       <div class="frow"><span class="lab">Locations</span>${set("locations", c.cities.concat(c.remote), s.locations)}</div>
       <div class="frow"><span class="lab">Roles</span>${set("roles", c.roles, s.roles)}</div>
       <div class="frow"><span class="lab">Gig types</span>${set("gig_types", Object.keys(c.gig_types), s.gig_types)}</div>
-      <div class="frow"><span class="lab">Experience</span><span class="lock">🔒 ${esc(c.experience)}</span><span class="faint small">Fixed. Senior roles and roles asking for 2+ years are always hidden.</span></div>
+      <div class="frow"><span class="lab">Experience</span><span class="lock">${esc(c.experience)}</span><span class="faint small">Fixed. Senior roles and roles asking for 2+ years are always hidden.</span></div>
     </div>
     <div class="row"><button class="primary" data-act="savesettings">Save settings</button><span class="faint small">Gigs update within 6 hours, jobs within 6 hours, companies on the next Monday/Thursday run.</span></div>
     <div class="bar-head"><h3>Your profile</h3><span class="faint small">Edit config.py in GitHub to change it. It redeploys automatically.</span></div>
@@ -733,9 +919,9 @@ function pageSettings() {
 }
 
 function pageSafety() {
-  return `<div class="page-head"><h2>Safety</h2><p>Every job and gig passes a scam check before you see it. Cards say where the post came from: <span class="tag bA">✓ Verified source</span> official careers page or your own alert, <span class="tag bB">Likely real</span> known platform, <span class="tag bC">Unverified</span> found by web search. Risky posts never reach your feed. They're listed below with the reason.</p></div>
+  return `<div class="page-head"><h2>Safety</h2><p>Every job and gig passes a scam check before you see it. Cards say where the post came from: <span class="tag bA">Verified source</span> official careers page or your own alert, <span class="tag bB">Likely real</span> known platform, <span class="tag bC">Unverified</span> found by web search. Risky posts never reach your feed. They're listed below with the reason.</p></div>
     <ol class="steps">${D.safety.map((r) => `<li><b>${esc(r.title)}</b><p>${esc(r.text)}</p></li>`).join("")}</ol>
-    <div class="row" style="margin:18px 0"><a class="ghost" href="https://cybercrime.gov.in" target="_blank" rel="noopener">Report: cybercrime.gov.in ↗</a><span class="lock">Helpline 1930</span></div>
+    <div class="row" style="margin:18px 0"><a class="ghost" href="https://cybercrime.gov.in" target="_blank" rel="noopener">Report: cybercrime.gov.in</a><span class="lock">Helpline 1930</span></div>
     <div class="bar-head"><h3>Blocked for you (${D.blocked.length})</h3></div>
     <div class="tbl"><table><thead><tr><th>Post</th><th>Where</th><th>Why it was blocked</th><th></th></tr></thead><tbody>
     ${D.blocked.map((b) => `<tr><td>${esc(b.title)}<br><span class="faint small">${esc(b.company || "")}</span></td><td class="dim">${esc(b.platform || "")}</td><td>${(b.why || []).map((w) => `<span class="tag bD">${esc(w)}</span>`).join(" ")}</td><td><button class="mini" data-act="fb" data-kind="blocked" data-url="${esc(b.url)}" data-v="not_scam" title="Only if you checked the company yourself">Not a scam</button></td></tr>`).join("") || '<tr><td colspan="4" class="empty">Nothing blocked yet.</td></tr>'}
@@ -761,323 +947,21 @@ function pageStatus() {
   return `<div class="page-head"><h2>Status</h2><p>Everything runs by itself on a schedule. A source marked down usually fixes itself on the next run, and the others keep working.</p></div>
     <div class="tbl"><table><thead><tr><th>Side</th><th>Source</th><th>State</th><th>Items</th><th>Checked</th><th>Note</th></tr></thead><tbody>${rows(D.health.gigs, "Freelance")}${rows(D.health.roles, "Career")}${Object.entries(D.health.files || {}).map(([k, v]) => `<tr><td>Data</td><td>${esc(k)}</td><td><span class="tD">● broken</span></td><td></td><td></td><td class="faint small">${esc(v)} — the next run rewrites it</td></tr>`).join("")}</tbody></table></div>
     <div class="bar-head"><h3>Company finder</h3></div>
-    <div class="kpis"><div class="kpi"><span class="k">Last run</span><b style="font-size:22px">${esc(j.finished_ist || "not yet")}</b></div>
-      <div class="kpi"><span class="k">Companies profiled</span><b>${esc(j.profiled ?? 0)}</b></div>
-      <div class="kpi"><span class="k">Contacts</span><b>${esc(j.contacts ?? 0)}</b></div>
-      <div class="kpi"><span class="k">Reliable emails (A/B)</span><b class="tA">${esc(j.key_contacts_with_reliable_email ?? 0)}</b></div></div>
+    <p class="dim">Last run ${esc(j.finished_ist || "not yet")}. ${esc(j.profiled ?? 0)} companies, ${esc(j.contacts ?? 0)} contacts, ${esc(j.key_contacts_with_reliable_email ?? 0)} reliable emails.</p>
     ${!isOwner() ? "" : `<div class="bar-head"><h3>Update now</h3><span class="faint small">${D.refresh?.enabled ? "Runs on GitHub. The app also starts an update by itself when data is over 7 hours old." : "Set GH_DISPATCH_TOKEN in Render to turn this on."}</span></div>
     <div class="row"><button class="ghost" data-act="runnow" data-what="radar" ${D.refresh?.enabled ? "" : "disabled"}>Update gigs + jobs</button>
       <button class="ghost" data-act="runnow" data-what="companies" ${D.refresh?.enabled ? "" : "disabled"}>Update companies</button></div>`}
-    <div class="row"><button class="ghost" data-act="refresh">Reload data</button><a class="ghost" href="/logout">Sign out</a>${D.github ? `<a class="ghost" href="https://github.com/${esc(D.github)}/actions" target="_blank" rel="noopener">Run logs ↗</a>` : ""}</div>`;
+    <div class="row"><button class="ghost" data-act="refresh">Reload data</button><a class="ghost" href="/logout">Sign out</a>${D.github ? `<a class="ghost" href="https://github.com/${esc(D.github)}/actions" target="_blank" rel="noopener">Run logs</a>` : ""}</div>`;
 }
 
-
-/* ---------- BIG COMPANIES (official careers sites) ---------- */
-const ROLE_GROUP = {"GenAI / LLM": "ML & AI", "Computer Vision": "ML & AI", "MLOps / ML Platform": "ML & AI", "AI Research": "ML & AI",
-  "ML Engineer / Applied Scientist": "ML & AI", "Data Science": "ML & AI", "Data Engineering": "Data", "Data Analytics": "Data",
-  "Software Engineering": "Software", "Robotics / Autonomy": "Hardware & robotics", "Embedded / Hardware": "Hardware & robotics",
-  "Bioinformatics / Comp. Bio": "ML & AI", "Product / Design": "Product", "Other": "Other tech"};
-const GROUPS = ["ML & AI", "Software", "Data", "Hardware & robotics", "Product", "Other tech"];
-const FITS = {fits: "Fits a fresher", stretch: "Stretch (1–3 yrs)", check: "Level not stated", "too senior": "Too senior"};
-const FIT_CLS = {fits: "bA", stretch: "bB", check: "bC", "too senior": "bD"};
-const TIERS = ["FAANG+", "Big tech", "Finance & payments", "India major", "Indian IT services", "International", "Startup"];
-const TIER_TITLE = {"Startup": "Startups (researched + yours + found on job boards)", "India major": "Indian tech companies",
-  "International": "International (Europe, Asia, Australia, Middle East)", "Indian IT services": "Indian IT services (fresher drives)"};
-const REGION = {europe: "Europe", asia: "Asia", australia: "Australia / NZ", mideast: "Middle East"};
-const VISA = {sponsors: ["bA", "sponsors visa", "The post says it sponsors a work visa"],
-  relocation: ["bB", "relocation help", "The post offers relocation help but doesn't mention the visa: ask before applying"],
-  unknown: ["bC", "visa not stated", "The post doesn't say whether it sponsors a visa: check before applying"]};
-const WHERE = ["India", "Remote", "Abroad"];
-const whereOf = (j) => j.reach === "abroad" ? "Abroad" : String(j.reach || "").startsWith("remote") ? "Remote" : "India";
-const DIS_REASONS = {senior: "Too senior", field: "Not my field", company: "Not this company", place: "Wrong place / mode"};
-const learnOn = () => ((D.careers || {}).learn || {}).active;
-const roleGroup = (j) => j.is_ml ? "ML & AI" : (ROLE_GROUP[j.family] || "Other tech");
-const bigRows = () => (D.careers && D.careers.rows) || [];
-const bigFresh = () => bigRows().filter((j) => j.is_ml && ["fits", "stretch"].includes(j.fresher_fit) && !["hidden"].includes(st("role:" + j.id)));
-const pctCls = (p) => p == null ? "" : p >= 70 ? "pA" : p >= 45 ? "pB" : p >= 25 ? "pC" : "pD";
-const city = (loc) => String(loc || "").split(/[;|]/)[0].replace(/,?\s*(India|IND|Karnataka|Maharashtra|Telangana|Tamil Nadu|Haryana|Uttar Pradesh)\b/gi, "").replace(/,\s*$/, "").trim() || "India";
-
-function groupDupes(list) {                        // same company + title in several cities → one row
-  const m = new Map();
-  for (const j of list) {
-    const k = j.company + "|" + j.title.toLowerCase();
-    if (!m.has(k)) m.set(k, {...j, cities: [city(j.location)], ids: [j.id]});
-    else { const g = m.get(k); g.ids.push(j.id); if (!g.cities.includes(city(j.location))) g.cities.push(city(j.location)); }
-  }
-  return [...m.values()];
-}
-// "New" = Career Hub found it in the last 48 h, and (if the site gives a date) it was posted in the last 7 days
-const isNew = (j) => j.first_seen && Date.now() / 1000 - j.first_seen < 48 * 3600 && (!j.posted || Date.now() / 1000 - j.posted < 7 * 86400);
-function jobRow(j) {
-  const s = st("role:" + j.id);
-  return `<div class="jrow" data-act="job" data-id="${esc(j.id)}" role="button" tabindex="0">
-    <div><div class="co">${esc(j.company)}${s ? ` · <span class="tA">${esc(s)}</span>` : ""}</div>
-      <div class="t">${esc(j.title)}</div>
-      <div class="meta">${isNew(j) ? '<span class="tag bA">🆕 New</span>' : ""}<span class="tag ${FIT_CLS[j.fresher_fit]}">${esc(FITS[j.fresher_fit])}</span>
-        <span class="tag who">${esc(j.family)}</span>
-        ${(j.specialties || []).filter((x) => x.toLowerCase() !== j.family.toLowerCase()).slice(0, 2).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}
-        <span class="tag">${esc(j.cities.slice(0, 2).join(", "))}${j.cities.length > 2 ? ` +${j.cities.length - 2}` : ""}</span>
-        ${j.posted ? `<span class="tag">${esc(ago(j.posted))}</span>` : ""}
-        ${j.reach === "remote-unclear" ? `<span class="tag bC" title="The post says only 'Remote' — check it's open to people in India">Remote · check country</span>` : j.reach === "remote-open" ? `<span class="tag bA">Remote · open worldwide / APAC</span>` : ""}
-        ${j.reach === "abroad" ? `<span class="tag ${(VISA[j.visa] || VISA.unknown)[0]}" title="${esc((VISA[j.visa] || VISA.unknown)[2])}">🌍 ${esc(REGION[j.region] || "Abroad")} · ${esc((VISA[j.visa] || VISA.unknown)[1])}</span>` : ""}
-        ${j.sector ? `<span class="tag">${esc(j.sector)}</span>` : ""}
-        ${j.elig && !j.elig.ok ? `<span class="tag bD" title="You can't apply to this one">Not eligible: ${esc(j.elig.why)}</span>` : ""}</div></div>
-    <div class="side">
-      ${j.fy != null ? `<span class="pill ${pctCls(j.fy)}" title="${esc((j.fy_why || []).join(" · ") || "Learned from your likes and dislikes")}"><b>${j.fy}</b>for you</span>` : ""}
-      ${j.fit ? `<span class="pill ${pctCls(j.fit)}" title="${esc("Role " + (j.fit_parts || {}).role + "/35 · Resume " + (j.fit_parts || {}).resume + "/25 · Level " + (j.fit_parts || {}).level + "/20 · Place " + (j.fit_parts || {}).place + "/12 · New " + (j.fit_parts || {}).fresh + "/8")}"><b>${j.fit}</b>fit</span>` : ""}
-      <span class="pill ${pctCls(j.match)}" title="${j.match == null ? (D.resumes.length ? "The post names too few skills to judge" : "Upload resumes to see this") : "Best: " + esc(j.best)}"><b>${j.match == null ? "—" : j.match + "%"}</b>match</span>
-      <span class="pill ${j.legit.pct >= 95 ? "pA" : j.legit.pct >= 80 ? "pB" : "pC"}" title="How sure we are this job is real"><b>${j.legit.pct}%</b>real</span>
-      <button class="mini ${j.r === "like" ? "on" : ""}" data-act="react" data-id="${esc(j.id)}" data-r="${j.r === "like" ? "none" : "like"}" title="Like — show me more like this" aria-label="Like">👍</button>
-      <button class="mini ${j.r === "dislike" ? "on" : ""}" data-act="react" data-id="${esc(j.id)}" data-r="${j.r === "dislike" ? "none" : "dislike"}" title="Dislike — hide it and show fewer like this" aria-label="Dislike">👎</button>
-      <button class="mini" data-act="job" data-id="${esc(j.id)}">Details</button></div></div>`;
-}
-function careerBig() {
-  const C = D.careers || {rows: []};
-  const fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "check"].map((k) => FITS[k]));     // entry-level only by default
-  const fW = fsel("bwhere", WHERE);
-  const q = (S.f.bq || "").toLowerCase();
-  const all = bigRows();
-  const notElig = all.filter((j) => j.elig && !j.elig.ok).length, disliked = all.filter((j) => ["dislike", "hidden"].includes(j.r)).length;
-  let list = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && st("role:" + j.id) !== "hidden" &&
-    (S.f.bnotelig || !j.elig || j.elig.ok) && (S.f.bdis || !["dislike", "hidden"].includes(j.r)) &&
-    (!S.f.bco || j.company === S.f.bco) &&
-    (!q || `${j.title} ${j.company} ${j.location} ${j.family} ${(j.specialties || []).join(" ")}`.toLowerCase().includes(q)));
-  const Lr = C.learn || {};
-  const sort = S.f.bsort || "fit";
-  const fitRank = {fits: 0, stretch: 1, check: 2, "too senior": 3};
-  list.sort(sort === "fy" ? (a, b) => ((b.fy ?? 50) - (a.fy ?? 50)) || ((b.match ?? -1) - (a.match ?? -1)) || a.company_rank - b.company_rank
-    : sort === "fit" ? (a, b) => (b.fit || 0) - (a.fit || 0) || (b.posted || b.first_seen) - (a.posted || a.first_seen)
-    : sort === "new" ? (a, b) => (b.posted || b.first_seen) - (a.posted || a.first_seen)
-    : sort === "company" ? (a, b) => a.company_rank - b.company_rank || fitRank[a.fresher_fit] - fitRank[b.fresher_fit]
-    : (a, b) => ((b.match ?? -1) - (a.match ?? -1)) || fitRank[a.fresher_fit] - fitRank[b.fresher_fit] || a.company_rank - b.company_rank);
-  const rows = groupDupes(list);
-  const more = S.f.bmore || {};
-  const links = C.links || [];
-  const fresh = rows.filter(isNew).sort((a, b) => b.first_seen - a.first_seen);
-  const nNew = more.__new ? fresh.length : Math.min(fresh.length, 20);
-  const newSection = fresh.length ? `<div class="tier"><h3>🆕 New in the last 48 hours</h3><span class="dim small">${fresh.length} roles · ${new Set(fresh.map((j) => j.company)).size} companies · all groups</span></div>
-      <div class="jlist">${fresh.slice(0, nNew).map(jobRow).join("")}</div>
-      ${fresh.length > nNew ? `<p><button class="mini" data-act="bmore" data-t="__new">Show all ${fresh.length} new</button></p>` : ""}` : "";
-  // Shortlist: every role group and place, best fit first, minus what you've already acted on
-  const short = groupDupes(all.filter((j) => (j.fit || 0) >= 65 && ["fits", "check"].includes(j.fresher_fit) && !["dislike", "hidden"].includes(j.r) && !st("role:" + j.id)).sort((a, b) => b.fit - a.fit));
-  const nShort = more.__short ? Math.min(short.length, 60) : Math.min(short.length, 12);
-  const shortSection = !S.f.bco && !q && short.length ? `<div class="tier"><h3>Your shortlist</h3><span class="dim small">${short.length} roles that fit your field, level, resume and cities. Apply to these first.</span></div>
-      <div class="jlist">${short.slice(0, nShort).map(jobRow).join("")}</div>
-      ${short.length > nShort ? `<p><button class="mini" data-act="bmore" data-t="__short">Show ${Math.min(short.length, 60)} of ${short.length}</button></p>` : ""}` : "";
-  const sections = newSection + TIERS.map((t) => {
-    const r = rows.filter((j) => j.company_tier === t);
-    const lk = links.filter((l) => l.tier === t);
-    const n = more[t] ? r.length : Math.min(r.length, 15);
-    return `<div class="tier"><h3>${esc(TIER_TITLE[t] || t)}</h3><span class="dim small">${r.length} roles · ${new Set(r.map((j) => j.company)).size} companies</span></div>
-      ${r.length ? `<div class="jlist">${r.slice(0, n).map(jobRow).join("")}</div>` : '<p class="empty">Nothing here with these filters.</p>'}
-      ${r.length > n ? `<p><button class="mini" data-act="bmore" data-t="${esc(t)}">Show all ${r.length}</button></p>` : ""}
-      ${lk.length ? `<p class="small dim" style="margin-top:10px">Not read automatically (their site doesn't allow it) — search there: ${lk.map((l) => `<a class="mini" href="${safeUrl(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" ")}</p>` : ""}`;
-  }).join("");
-  const ok = Object.values(C.health || {}).filter((h) => h.ok).length;
-  return `<div class="page-head"><h2>Big companies</h2><p>Read straight from each company's own careers site. LinkedIn, Naukri and board roles are in <a href="#career/jobs">Startups & more</a>.</p></div>
-    ${shortSection}${shortSection ? '<div class="tier"><h3>Browse everything</h3></div>' : ""}
-    ${D.resumes.length ? "" : `<p class="note">Upload your resumes in the <a href="#career/resumes">Resumes</a> tab to see match %, which resume to send, and what to put in it.</p>`}
-    <div class="filters">
-      <div class="frow"><input class="search" id="bq" placeholder="Search title, company, city, skill…" value="${esc(S.f.bq || "")}">
-        <select class="sel" data-change="bsort"><option value="fit">Best fit</option><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="match" ${sort === "match" ? "selected" : ""}>Best match</option><option value="fy" ${sort === "fy" ? "selected" : ""} ${learnOn() ? "" : "disabled"}>For you${learnOn() ? "" : ` (after ${Lr.needs || 3} more 👍/👎)`}</option><option value="company" ${sort === "company" ? "selected" : ""}>Company order</option></select></div>
-      <div class="frow" data-all='${esc(JSON.stringify(GROUPS))}'><span class="lab">Role</span>${chips(GROUPS, fG, "bgrp")}</div>
-      <div class="frow" data-all='${esc(JSON.stringify(Object.values(FITS)))}'><span class="lab">Level</span>${chips(Object.values(FITS), fF, "bfit")}</div>
-      <div class="frow" data-all='${esc(JSON.stringify(WHERE))}'><span class="lab">Where</span>${chips(WHERE, fW, "bwhere")}
-        <span class="dim small">Abroad: roles that say they can't sponsor a visa are already hidden.</span></div>
-    </div>
-    <div class="frow small">
-      <label><input type="checkbox" data-act="btoggle" data-k="bnotelig" ${S.f.bnotelig ? "checked" : ""}> Show ${notElig} I'm not eligible for (PhD / Master's / other batch)</label>
-      <label><input type="checkbox" data-act="btoggle" data-k="bdis" ${S.f.bdis ? "checked" : ""}> Show ${disliked} I disliked</label>
-      ${S.f.bco ? `<span class="tag who">Only ${esc(S.f.bco)} <button class="mini" data-act="bco" data-n="">✕</button></span>` : ""}</div>
-    ${companyPanel(C)}
-    ${learnPanel(Lr)}
-    <p class="dim small">${rows.length} roles shown · ${all.length} technical roles from ${ok} companies · ${C.nontech_hidden || 0} non-technical hidden · updated ${esc(ago(C.updated) || "—")}</p>
-    ${sections}`;
-}
-function companyPanel(C) {
-  const cs = (C.companies || []).slice().sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || b.count - a.count);
-  const q = (S.f.bcq || "").toLowerCase();
-  const shown = cs.filter((c) => !q || c.name.toLowerCase().includes(q));
-  const links = Object.fromEntries((C.links || []).map((l) => [l.name, l.url]));
-  const status = (c) => c.auto === null ? `<span class="tC">waiting for next update</span>` : c.auto
-    ? (c.ok === false ? `<span class="tC" title="${esc(c.error)}">not read this time</span>` : `<span class="tA">read automatically</span>`)
-    : `<span class="dim" title="${esc(c.why || "")}">link only</span>`;
-  return `<details class="filters" id="copanel" ${S.f.bcopen || q ? "open" : ""}><summary><b>Companies (${cs.length})</b> — search, open, or add your own</summary>
-    <div class="frow"><input class="search" id="bcq" placeholder="Find a company…" value="${esc(S.f.bcq || "")}"></div>
-    <div class="tbl"><table class="mtable"><thead><tr><th>Company</th><th>Group</th><th>Status</th><th>Jobs</th><th></th></tr></thead><tbody>
-      ${shown.slice(0, 60).map((c) => `<tr><td><b>${esc(c.name)}</b>${c.custom ? ' <span class="tag">yours</span>' : ""}</td><td class="small">${esc(c.tier || "")}</td>
-        <td class="small">${status(c)}${c.why && !c.auto ? `<div class="faint">${esc(c.why)}</div>` : ""}</td><td>${c.count || 0}</td>
-        <td>${c.count ? `<button class="mini" data-act="bco" data-n="${esc(c.name)}">Show jobs</button>` : ""}
-          ${links[c.name] ? `<a class="mini" href="${safeUrl(links[c.name])}" target="_blank" rel="noopener noreferrer">Open site ↗</a>` : ""}
-          ${c.custom ? `<button class="mini warnbtn" data-act="codel" data-n="${esc(c.name)}">Remove</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
-    ${!shown.length && q ? `<p class="small">Not in the list yet — add it below.</p>` : ""}
-    <div class="formrow" style="margin-top:12px">
-      <label class="field">Company<input id="coName" maxlength="60" placeholder="e.g. Qualcomm" value="${esc(!shown.length ? S.f.bcq || "" : "")}"></label>
-      <label class="field">Careers page link (optional)<input id="coUrl" maxlength="300" placeholder="https://…myworkdayjobs.com/… or a Greenhouse / Lever / Ashby link"></label>
-      <label class="field">Group<select id="coTier" class="sel">${TIERS.map((t) => `<option ${t === "Big tech" ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
-      <button class="primary" data-act="coadd">Add company</button></div>
-    <p class="small faint">On the next update Career Hub looks for its job list (Workday, Greenhouse, Lever, Ashby, Oracle), always checking the site's robots.txt first. If it can't find one, the company is kept as a link.</p>
-  </details>`;
-}
-function learnPanel(L) {
-  if (!L || !L.reactions) return `<p class="small dim">👍 / 👎 on any job teaches Career Hub what you want — after 3 it starts scoring jobs "for you".</p>`;
-  const li = (x) => `<li>${esc(x.sign)} ${esc(x.text)} <span class="faint">(${esc(x.detail)})</span></li>`;
-  const ck = L.check;
-  return `<details class="filters"><summary><b>What it has learned</b> — from ${L.reactions} reactions${L.active ? "" : ` (needs ${L.needs} more)`}</summary>
-    <div class="grid2"><div><h4>More of</h4><ul class="small">${(L.likes || []).map(li).join("") || "<li>—</li>"}</ul></div>
-      <div><h4>Less of</h4><ul class="small">${(L.dislikes || []).map(li).join("") || "<li>—</li>"}</ul></div></div>
-    <p class="small dim">${ck ? `Self-check on your own reactions (n=${ck.n}): a job you liked would rank around the top ${100 - (ck.liked_rank_pct ?? 50)}%${ck.disliked_rank_pct != null ? `, one you disliked around the top ${100 - ck.disliked_rank_pct}%` : ""} (random = 50%).` : "A self-check on your own reactions appears after 10."}
-      "For you" becomes the default order after 10 reactions (fewer can mislead).</p>
-    <button class="mini warnbtn" data-act="lreset">Forget everything it learned</button></details>`;
-}
-ACT.btoggle = (d, el) => { S.f[d.k] = el.checked; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-ACT.bco = (d) => { S.f.bco = d.n || ""; store.set("f:" + (S._user || "daksh"), S.f); render(); window.scrollTo(0, 0); };
-document.addEventListener("toggle", (e) => { if (e.target.id === "copanel") { S.f.bcopen = e.target.open; store.set("f:" + (S._user || "daksh"), S.f); } }, true);
-function setReaction(id, r) {                      // show the change at once; the server learns in the background
-  const row = bigRows().find((x) => x.id === id);
-  if (row) row.r = r === "none" ? null : r;
-}
-let _reloadT = 0;
-function reloadSoon() { clearTimeout(_reloadT); _reloadT = setTimeout(() => load(true).catch(() => {}), 1500); }   // one reload after a burst of clicks
-ACT.react = async (d) => {
-  const row = bigRows().find((x) => x.id === d.id), before = row ? row.r : null;
-  setReaction(d.id, d.r);
-  render();
-  if (d.r === "dislike") toast("Hidden. Say why in Details to teach it faster — or tick “Show … I disliked” to undo.");
-  else if (d.r === "like") toast("Liked — it will show more like this");
-  try { await post("/api/react", {id: d.id, r: d.r, reason: d.reason || null}); }
-  catch (e) { if (row) row.r = before; render(); toast("Couldn't save that — try again", true); return; }
-  reloadSoon();
-};
-ACT.coadd = async () => {
-  try { const r = await post("/api/company", {name: $("#coName").value, url: $("#coUrl").value.trim(), tier: $("#coTier").value});
-    toast(`Added ${r.name} — found on the next update`); S.f.bcq = ""; await load(true); }
-  catch (e) { let m = "Couldn't add"; try { m = JSON.parse(e.message).detail || m; } catch (_) {} toast(m, true); }
-};
-ACT.codel = async (d) => { try { await post("/api/company/delete", {name: d.n}); toast("Removed"); await load(true); } catch (e) { toast("Couldn't remove", true); } };
-ACT.lreset = async () => {
-  if (!confirmTwice("lreset")) { toast("Press again to forget all likes / dislikes"); return; }
-  try { await post("/api/learn/reset", {confirm: "reset"}); toast("Forgotten"); await load(true); } catch (e) { toast("Couldn't reset", true); }
-};
-function confirmTwice(k) { const now = Date.now(); const ok = S["_c" + k] && now - S["_c" + k] < 4000; S["_c" + k] = ok ? 0 : now; return ok; }
-document.addEventListener("input", (e) => { if (e.target.id === "bcq") { S.f.bcq = e.target.value; clearTimeout(S._bcq); S._bcq = setTimeout(() => { render(); const q = $("#bcq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } });
-ACT.bsort = (d, el) => { S.f.bsort = el.value; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-ACT.bmore = (d) => { S.f.bmore = {...(S.f.bmore || {}), [d.t]: true}; store.set("f:" + (S._user || "daksh"), S.f); render(); };
-document.addEventListener("input", (e) => { if (e.target.id === "bq") { S.f.bq = e.target.value; clearTimeout(S._bq); S._bq = setTimeout(() => { render(); const q = $("#bq"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); } });
-document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("jrow")) ACT.job(e.target.dataset); });
-
-const JOBS = {};                                    // job details already opened (instant when reopened)
-async function fetchJob(id) {
-  for (let i = 0; i < 3; i++) {                    // the free host can be waking up: try again before giving up
-    let r;
-    try { r = await fetch("/api/job?id=" + encodeURIComponent(id)); } catch (e) { r = null; }
-    if (r && r.status === 401) { location.href = "/login"; return null; }
-    if (r && r.ok) return r.json();
-    if (r && r.status === 404) return {gone: true};
-    await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
-  }
-  return {error: true};
-}
-ACT.job = async (d) => {
-  if (!JOBS[d.id] || d.fresh) openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p class="dim">Loading…</p>`);
-  let j = d.fresh ? null : JOBS[d.id];
-  if (!j) {
-    j = await fetchJob(d.id);
-    if (!j) return;
-    if (j.gone) { openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p>This job is no longer on the company's site (it closed or was taken down). The list is being refreshed.</p>`); reloadSoon(); return; }
-    if (j.error) { openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button><p>Couldn't reach Career Hub — it may be waking up.</p><p><button class="primary" data-act="job" data-id="${esc(d.id)}" data-fresh="1">Try again</button></p>`); return; }
-    JOBS[d.id] = j;
-  }
-  const A = j.advice || {}, L = j.legit || {};
-  const meta = JSON.stringify({title: j.title, company: j.company, url: j.url, platform: "Official careers site", location: j.location || ""});
-  const s = st("role:" + j.id);
-  const resTable = (A.resumes || []).length ? `<div class="tbl"><table class="mtable"><thead><tr><th>Resume</th><th>Match</th><th>Shows</th><th>Missing</th></tr></thead><tbody>
-      ${A.resumes.map((m) => `<tr><td>${m.resume === A.best ? "★ " : ""}${esc(m.resume)}</td><td><b>${m.pct == null ? "—" : m.pct + "%"}</b></td>
-        <td class="small">${esc(m.matched.join(", ") || "—")}</td><td class="small dim">${esc(m.missing.slice(0, 8).join(", ") || "—")}</td></tr>`).join("")}</tbody></table></div>
-      <p class="small dim">${esc(A.note || "")}</p>` : `<p class="note">${esc(A.note || "")}</p>`;
-  const pts = (A.points || []).map((p) => `<div class="chk"><i class="${p.kind === "gap" ? "tC" : "tA"}">${p.kind === "gap" ? "!" : "✓"}</i><span>${esc(p.text)}</span>
-      <span class="d">${[...new Set((p.evidence || []).map((e) => e.resume_line).filter(Boolean))].slice(0, 3).map((l) => `<q class="rl">${esc(l)}</q>`).join("")}</span></div>`).join("");
-  openDlg(`<button class="x" data-act="close" aria-label="Close">✕</button>
-    <div class="dim small">${esc(j.company)} · ${esc(j.company_tier)} · ${esc(j.location || "")}</div>
-    <h2>${esc(j.title)}</h2>
-    <div class="row" style="margin:12px 0"><a class="primary" href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">Apply on the official site ↗</a>
-      <button class="mini ${s === "queued" ? "on" : ""}" data-act="role2" data-id="${esc(j.id)}" data-s="queued" data-meta='${esc(JSON.stringify({...JSON.parse(meta), resume: A.best || ""}))}' title="Add to your apply queue — Claude fills the form, you review and submit">Apply with Claude</button>
-      <button class="mini ${s === "saved" ? "on" : ""}" data-act="role2" data-id="${esc(j.id)}" data-s="saved" data-meta='${esc(meta)}'>Save</button>
-      <button class="mini ${s === "applied" ? "on" : ""}" data-act="role2" data-id="${esc(j.id)}" data-s="applied" data-meta='${esc(meta)}'>Applied</button>
-      <button class="mini" data-act="role2" data-id="${esc(j.id)}" data-s="hidden" data-meta='${esc(meta)}'>Hide</button></div>
-    <div class="row" style="margin:-4px 0 10px">
-      <button class="mini ${j.r === "like" ? "on" : ""}" data-act="react2" data-id="${esc(j.id)}" data-r="${j.r === "like" ? "none" : "like"}">👍 Like</button>
-      <button class="mini ${j.r === "dislike" ? "on" : ""}" data-act="react2" data-id="${esc(j.id)}" data-r="${j.r === "dislike" ? "none" : "dislike"}">👎 Dislike</button>
-      ${j.r === "dislike" ? Object.entries(DIS_REASONS).map(([k, v]) => `<button class="mini" data-act="react2" data-id="${esc(j.id)}" data-r="dislike" data-reason="${k}">${esc(v)}</button>`).join("") : ""}
-      ${j.fy != null ? `<span class="small dim">For you: <b>${j.fy}</b> — ${esc((j.fy_why || []).map((x) => `${x.sign} ${x.text}`).join(" · ") || "neutral")}</span>` : ""}</div>
-    ${j.eligible && !j.eligible.ok ? `<p class="flag warn"><b>Not eligible:</b> ${esc(j.eligible.why)}${j.eligible.evidence ? ` — “${esc(j.eligible.evidence)}”` : ""}</p>` : ""}
-    <h3>Is it real? <span class="${L.pct >= 95 ? "tA" : L.pct >= 80 ? "tB" : "tC"}">${esc(L.pct)}% · ${esc(L.band)}</span></h3>
-    ${(L.checks || []).map((c) => `<div class="chk"><i class="${c.ok ? "tA" : "tD"}">${c.ok ? "✓" : "✕"}</i><span>${esc(c.label)}</span><span class="d">${esc(c.detail)}</span></div>`).join("")}
-    <p class="small faint">A rule score from the checks above, not a measured probability. Where a job comes from matters most: text checks alone catch only about 1 in 8 scams.</p>
-    <h3>What kind of role</h3>
-    <div class="meta"><span class="tag who">${esc(j.family)}</span>${(j.specialties || []).map((x) => `<span class="tag">${esc(x)}</span>`).join("")}
-      <span class="tag ${FIT_CLS[j.fresher_fit]}">${esc(j.level)} · ${esc(FITS[j.fresher_fit])}</span><span class="tag">${esc(j.employment)}</span>${j.work_mode !== "Not stated" ? `<span class="tag">${esc(j.work_mode)}</span>` : ""}</div>
-    <p class="small dim">Level: ${esc(j.level_evidence)} (${esc(j.level_conf)} confidence). Role family from the ${esc(j.family_evidence)} (${esc(j.family_conf)} confidence).</p>
-    ${(A.hard || []).length ? `<p class="flag warn">Can't be fixed by a resume: ${esc(A.hard.join("; "))}</p>` : ""}
-    <h3>Your resumes vs this job${A.best ? ` — send <span class="tA">${esc(A.best)}</span>` : ""}</h3>${resTable}
-    ${pts ? `<h3>What to put in your resume</h3>${pts}<p class="small faint">Built only from your resume text and this job's text. Never add a skill you haven't used.</p>` : ""}
-    ${(j.similar || []).length ? `<h3>More like this</h3><div class="jlist">${j.similar.map((x) => `<div class="jrow" data-act="job" data-id="${esc(x.id)}" role="button" tabindex="0"><div><div class="co">${esc(x.company)}</div><div class="t">${esc(x.title)}</div><div class="meta"><span class="tag who">${esc(x.family)}</span><span class="tag ${FIT_CLS[x.fresher_fit]}">${esc(FITS[x.fresher_fit])}</span></div></div><div class="side"><button class="mini" data-act="job" data-id="${esc(x.id)}">Open</button></div></div>`).join("")}</div>` : ""}
-    <details><summary>Job description (from the official site)</summary><div class="desc">${esc(j.desc || "This site doesn't give a description in its list — open the official page.")}</div></details>`);
-};
-ACT.role2 = (d) => {
-  track("role:" + d.id, d.s, JSON.parse(d.meta));
-  if (d.s === "queued") toast("Added to your apply queue (Applications tab). Ask Claude: “apply to my Career Hub queue”.");
-  post("/api/react", {id: d.id, r: d.s, reason: null}).catch(() => {});      // saving / applying / hiding also teaches it
-  $("#dlg").close();
-};
-ACT.react2 = async (d) => {
-  const j = JOBS[d.id], before = j ? j.r : null;
-  if (j) j.r = d.r === "none" ? null : d.r;          // update the open dialog at once
-  setReaction(d.id, d.r);
-  if (j) ACT.job({id: d.id});
-  try { await post("/api/react", {id: d.id, r: d.r, reason: d.reason || null}); }
-  catch (e) { if (j) { j.r = before; ACT.job({id: d.id}); } setReaction(d.id, before || "none"); toast("Couldn't save that — try again", true); return; }
-  toast(d.reason ? `Noted: ${DIS_REASONS[d.reason]}` : d.r === "like" ? "Liked — it will show more like this" : d.r === "dislike" ? "Disliked — say why below to teach it faster" : "Removed");
-  reloadSoon();
-};
-
-/* ---------- RESUMES ---------- */
-function careerResumes() {
-  const R = D.resumes || [];
-  return `<div class="page-head"><h2>Resumes</h2><p>Upload each version of your resume (PDF, DOCX or TXT, up to 3 MB). Career Hub reads the text and uses it to score every big-company job and to tell you which version to send. Only the text is kept, in your private data store — never on GitHub. Delete any time.</p></div>
-    <div class="filters"><div class="formrow">
-      <label class="field">Name for this version<input id="rName" maxlength="40" placeholder="e.g. ML engineer"></label>
-      <label class="field">File<input id="rFile" type="file" accept=".pdf,.docx,.txt"></label>
-      <button class="primary" data-act="rup">Upload</button></div></div>
-    ${R.length ? `<div class="grid2">${R.map((r) => `<article class="card"><div class="card-top"><span>${esc(r.filename || "")}</span><span>${esc(ago(r.uploaded))}</span></div>
-      <h4>${esc(r.name)}</h4><p class="sum">${r.skills.length} skills found · ${r.chars} characters of text</p>
-      <div class="meta">${r.skills.map((x) => `<span class="tag">${esc(x)}</span>`).join("")}</div>
-      <div class="card-foot"><span class="small faint">Wrong skills? The resume text is what counts — check the PDF exports as text.</span><button class="mini warnbtn" data-act="rdel" data-n="${esc(r.name)}">Delete</button></div></article>`).join("")}</div>`
-      : '<p class="empty">No resumes yet.</p>'}`;
-}
-ACT.rup = async () => {
-  const f = $("#rFile").files[0], name = $("#rName").value.trim() || (f && f.name.replace(/\.[^.]+$/, "").slice(0, 40));
-  if (!f) { toast("Pick a file first", true); return; }
-  if (f.size > 3 * 1024 * 1024) { toast("File must be under 3 MB", true); return; }
-  const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(",")[1]); rd.onerror = no; rd.readAsDataURL(f); });
-  try { const r = await post("/api/resume", {name, filename: f.name, data}); toast(`Saved “${r.name}” — ${r.skills.length} skills found`); await load(true); }
-  catch (e) { let m = "Upload failed"; try { m = JSON.parse(e.message).detail || m; } catch (_) {} toast(m, true); }
-};
-ACT.rdel = async (d) => { try { await post("/api/resume/delete", {name: d.n}); toast("Deleted"); await load(true); } catch (e) { toast("Couldn't delete", true); } };
 
 /* ---------- render ---------- */
-const VIEWS = {career: {today: careerToday, big: careerBig, jobs: careerJobs, resumes: careerResumes, apps: careerApps, companies: careerCompanies, sites: careerSites},
-  freelance: {today: freeToday, gigs: freeGigs, ai: freeAI, pipe: freePipe, earn: freeEarn, kit: freeKit},
-  settings: {settings: pageSettings}, safety: {safety: pageSafety}, status: {status: pageStatus}};
+const VIEWS = {jobs: jobsView, apps: appsView, freelance: freeView, me: meView};
 function render() {
   if (!D) return;
-  const ws = TABS[S.ws] ? S.ws : (S.ws === "settings" || S.ws === "safety" || S.ws === "status" ? S.ws : "career");
-  document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.ws === (TABS[ws] ? ws : ""))));
-  $("#tabs").innerHTML = TABS[ws] ? TABS[ws].map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === S.tab}">${l}</button>`).join("") : `<button role="tab" aria-selected="true">${esc(ws[0].toUpperCase() + ws.slice(1))}</button>`;
-  document.querySelectorAll("[data-go]").forEach((b) => b.classList.toggle("on", b.dataset.go === ws));
-  $("#view").innerHTML = (VIEWS[ws][S.tab] || Object.values(VIEWS[ws])[0])();
-  const anyDown = [...Object.values(D.health.gigs || {}), ...Object.values(D.health.roles || {})].some((v) => !v.ok) || Object.keys(D.health.files || {}).length > 0;
-  $("#statusBtn").classList.toggle("bad", anyDown);
+  $("#nav").innerHTML = Object.entries(NAV).filter(([k]) => isOwner() || !OWNER_ONLY[k]).map(([k, l]) => `<button data-ws="${k}" ${k === S.ws ? 'aria-current="page"' : ""}>${l}</button>`).join("");
+  $("#view").innerHTML = VIEWS[S.ws]();
+  if (["jobs", "freelance"].includes(S.ws) && wide()) detail();
 }
 async function load(fresh) {
   const r = await fetch("/api/data" + (fresh ? "?fresh=1" : ""));
@@ -1085,15 +969,13 @@ async function load(fresh) {
   D = await r.json();
   if (D.careers && D.careers.updated !== S._cupd) { S._cupd = D.careers.updated; for (const k in JOBS) delete JOBS[k]; }   // new job data: forget opened details
   D.tracker.items = D.tracker.items || {};
-  if (S._user !== D.user.id) { S._user = D.user.id; S.f = store.get("f:" + D.user.id, {}); }   // filters are per profile
-  if (!S.f.fitfirst) { S.f.fitfirst = 1; S.f.bsort = "fit"; S.f.sort = S.f.sort || "new"; store.set("f:" + D.user.id, S.f); }   // Dec 22: best fit first by default
-  applyProfile();
+  if (S._user !== D.user.id) { S._user = D.user.id; S.f = store.get("f:" + D.user.id, {}); S.f.q = ""; }   // filters are per profile
+  if (!S.f.v3) { S.f = {v3: 1, bco: ""}; saveF(); }        // Dec 2026: new screens, fresh filters
   readHash();
-  $("#who").innerHTML = `for ${esc(D.profile.first_name)} · <a href="/logout" class="faint">switch profile</a>`;
-  $("#upd").textContent = `Big companies ${ago(D.careers?.updated) || "—"} · Jobs ${ago(D.roles_updated) || "—"} · Gigs ${ago(D.gigs_updated) || "—"}`;
+  $("#who").innerHTML = `${esc(D.profile.first_name)} · <a href="/logout">switch profile</a>`;
+  $("#upd").textContent = `Company jobs updated ${ago(D.careers?.updated) || "not yet"}. Board jobs ${ago(D.roles_updated) || "not yet"}.${isOwner() && D.clients_info?.updated ? ` Clients ${ago(D.clients_info.updated)}.` : ""}`;
   render();
 }
-S.f = {};
 load().catch(() => { $("#view").innerHTML = '<div class="loading">Couldn\'t load data. Refresh in a minute; the app may be waking up.</div>'; });
 </script>
 </body>

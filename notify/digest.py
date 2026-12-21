@@ -1,9 +1,8 @@
-"""Morning email: the best new gigs, two startups to email, one AI platform to apply to.
+"""Morning email: jobs that fit, three businesses to message, follow-ups that are due, direct project posts.
 Sent once a day by the gig workflow (first run after DIGEST_HOUR_IST). Needs GMAIL_ADDRESS + GMAIL_APP_PASSWORD.
   python -m notify.digest            (respects the once-a-day rule)
   python -m notify.digest --force    (send now)
 """
-import csv
 import html
 import json
 import os
@@ -29,72 +28,49 @@ def jload(path, default):
         return default
 
 
-def csv_rows(path):
+def _days(iso, now):
     try:
-        with open(os.path.join(DATA_DIR, path), newline="") as f:
-            return list(csv.DictReader(f))
-    except Exception:
-        return []
+        return (now - datetime.fromisoformat(str(iso)).timestamp()) / 86400
+    except ValueError:
+        return 0
 
 
 def build(state, now=None):
     now = now or time.time()
     tracker = jload("tracker/tracker.json", {"items": {}, "earnings": []})
-    st = lambda k, d="": tracker["items"].get(k, {}).get("status", d)
-    since = state.get("digest_last_ts", now - 86400)
-    gigs = [g for g in jload("gigs/gigs.json", {}).get("gigs", [])
-            if g.get("visible") and st(f"gig:{g['id']}") not in ("hidden", "applied", "won", "lost")]
-    fresh = sorted([g for g in gigs if (g.get("first_seen") or 0) > since], key=lambda g: -g.get("score", 0))
-    top = (fresh or sorted(gigs, key=lambda g: -g.get("score", 0)))[:C.DIGEST_TOP_GIGS]
-    cos = [r for r in csv_rows("jobs/outreach_plan.csv") if st(f"company:{r.get('company')}", "to contact") == "to contact"][:2]
-    plat = next((p for p in sorted(C.AI_PLATFORMS, key=lambda p: p["priority"])
-                 if p["priority"] < 9 and st(f"platform:{p['name']}", "not applied") == "not applied"), None)
+    items = tracker.get("items", {})
+    st = lambda k, d="": items.get(k, {}).get("status", d)
     month = datetime.now(IST).strftime("%Y-%m")
+    apps = {j["id"]: j for j in jload("careers/app.json", {}).get("jobs", [])}
+    packs = jload("careers/packs.json", {})
+    # answers are written only for the best matches, best first, so the newest packs are the day's picks
+    ready = [apps[k] for k, v in sorted(packs.items(), key=lambda kv: -kv[1].get("at", 0)) if k in apps and not st("role:" + k)][:5]
+    roles = [r for r in jload("roles/roles.json", {}).get("roles", []) if r.get("location_ok", True) and not st(f"role:{r['id']}")][:3]
+    clients = [c for c in jload("gigs/clients.json", {}).get("clients", [])
+               if (c.get("web") or {}).get("at") and not c["web"].get("site") and not st("client:" + c["id"])][:3]
+    posts = [g for g in jload("gigs/gigs.json", {}).get("gigs", []) if g.get("visible") and g.get("contact") and not st(f"gig:{g['id']}")]
+    due = [v for k, v in items.items() if k.startswith(("client:", "gig:")) and v.get("status") in ("contacted", "bid") and _days(v.get("updated"), now) >= 3]
+    late = [v for k, v in items.items() if k.startswith("role:") and v.get("status") == "applied" and _days(v.get("updated"), now) >= 7]
     earned = sum(float(e.get("amount_inr", 0)) for e in tracker.get("earnings", []) if str(e.get("date", "")).startswith(month))
-    roles = [r for r in jload("roles/roles.json", {}).get("roles", [])
-             if r.get("location_ok", True) and st(f"role:{r['id']}") not in ("hidden", "applied", "interview", "offer", "rejected")]
-    new_roles = [r for r in roles if (r.get("first_seen") or 0) > since]
-    jobs = (new_roles or roles)[:3]
-    return top, fresh, cos, plat, earned, jobs
+    return {"ready": ready, "roles": roles, "clients": clients, "posts": posts[:3], "due": len(due), "late": len(late), "earned": earned}
 
 
-def render(top, fresh, cos, plat, earned, space_url, jobs=()):
+def render(b, app_url):
     e = html.escape
-    lo, hi = C.MONTHLY_GOAL_INR
-    gig_html = ""
-    for g in top:
-        pay = ""
-        if g.get("pay_inr"):
-            pay = f"~₹{g['pay_inr']:,.0f}{'/hr' if g.get('pay_type') == 'hourly' else ''}"
-        ai = g.get("ai") or {}
-        gig_html += f"""<tr><td style="padding:12px 0;border-bottom:1px solid #eceef3">
-<div style="font-weight:600;font-size:15px"><a href="{e(g['url'])}" style="color:#2b4c9b;text-decoration:none">{e(g['title'])}</a></div>
-<div style="color:#5b6170;font-size:13px;margin-top:3px">{e(g['source'])} · {e(pay)} · score {g.get('score')}</div>
-<div style="font-size:14px;margin-top:6px;color:#2a2f3a">{e(ai.get('summary') or (g.get('desc') or '')[:180])}</div>
-{('<div style="font-size:13px;margin-top:6px;color:#3d6b45">Draft ready in the app ✍️</div>' if ai.get('proposal') else '')}
-</td></tr>"""
-    if not gig_html:
-        gig_html = "<tr><td style='padding:10px 0;color:#5b6170'>No new gigs since yesterday. The radar keeps checking every 6 hours.</td></tr>"
-    co_html = "".join(
-        f"<li style='margin-bottom:8px'><b>{e(r['company'])}</b> — {e(r.get('contact_1') or 'see app')} "
-        f"({e(r.get('contact_1_role') or '')}) <span style='color:#5b6170'>{e(r.get('contact_1_email') or '')}</span><br>"
-        f"<span style='color:#5b6170;font-size:13px'>💡 {e(r.get('talking_point') or '')}</span></li>" for r in cos)
-    badge = {"verified": "✓ verified source", "likely": "known platform", "unverified": "check before applying"}
-    job_html = "".join(
-        f"<li style='margin-bottom:8px'><a href='{e(r['url'])}' style='color:#2b4c9b;font-weight:600;text-decoration:none'>{e(r['title'])}</a>"
-        f" — {e(r.get('company') or '')} <span style='color:#5b6170'>· {e(r.get('location') or '')} · {e(r.get('platform') or '')} · "
-        f"{badge.get((r.get('trust') or {}).get('verdict'), '')}</span></li>" for r in jobs)
-    plat_html = (f"<p style='margin:0'>Apply to <a href='{e(plat['url'])}'>{e(plat['name'])}</a> "
-                 f"({e(plat['fit'])}, {e(plat['pay'])}). It takes about 20 minutes.</p>") if plat else ""
+    li = lambda title, sub, url=None: ("<li style='margin-bottom:10px'>" + (f"<a href='{e(url)}' style='color:#2b4c9b;font-weight:600;text-decoration:none'>{e(title)}</a>"
+         if url and str(url).startswith("https://") else f"<b>{e(title)}</b>") + f"<br><span style='color:#5b6170;font-size:13px'>{e(sub)}</span></li>")
+    sec = lambda h, rows: f"<h3 style='margin:24px 0 8px 0'>{h}</h3><ul style='padding-left:18px;margin:0'>{''.join(rows)}</ul>" if rows else ""
+    todo = [x for x in (f"{b['due']} client follow-up{'s' if b['due'] != 1 else ''}" if b["due"] else "",
+                        f"{b['late']} application{'s' if b['late'] != 1 else ''} with no news for a week" if b["late"] else "") if x]
     return f"""<div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:620px;margin:auto;color:#22262f;background:#fbfbfd;padding:24px">
-<h2 style="margin:0 0 4px 0">Good morning, {e(C.PROFILE['first_name'])} ☀️</h2>
-<p style="margin:0 0 18px 0;color:#5b6170">{len(fresh)} new gigs since yesterday. Earned this month: ₹{earned:,.0f} (goal ₹{lo:,}–{hi:,}).</p>
-{('<h3 style="margin:16px 0 6px 0">💼 Entry-level jobs to apply to</h3><ul style="padding-left:18px;margin:0">' + job_html + '</ul>') if job_html else ''}
-<h3 style="margin:22px 0 4px 0">💸 Best gigs to bid on</h3><table style="width:100%;border-collapse:collapse">{gig_html}</table>
-{('<h3 style="margin:22px 0 6px 0">🏢 Email one of these startups</h3><ul style="padding-left:18px;margin:0">' + co_html + '</ul>') if co_html else ''}
-{('<h3 style="margin:22px 0 6px 0">🤖 This week</h3>' + plat_html) if plat_html else ''}
-<p style="margin-top:24px"><a href="{e(space_url)}" style="background:#2b4c9b;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Open Career Hub</a></p>
-<p style="color:#8a90a0;font-size:12px;margin-top:18px">Sent automatically by your Career Hub. Nothing to maintain.</p></div>"""
+<h2 style="margin:0 0 4px 0">Good morning, {e(C.PROFILE['first_name'])}</h2>
+<p style="margin:0;color:#5b6170">Earned this month: ₹{b['earned']:,.0f}.{' Waiting for you: ' + e(' and ').join(todo) + '.' if todo else ''}</p>
+{sec("Jobs with answers ready", [li(j["title"], f"{j['company']} · {str(j.get('location') or '')[:60]}", j["url"]) for j in b["ready"]])}
+{sec("From job boards and alerts", [li(r["title"], f"{r.get('company') or ''} · {r.get('location') or ''} · {r.get('platform') or ''}", r["url"]) for r in b["roles"]])}
+{sec("Businesses to message today", [li(c["name"], f"{c['kind']} in {c['area']}, no website found. The message is ready in the app.") for c in b["clients"]])}
+{sec("Project posts you can answer directly", [li(g["title"], f"{g.get('company') or ''} · {g['source']}", g["url"]) for g in b["posts"]])}
+<p style="margin-top:24px"><a href="{e(app_url)}" style="background:#2b4c9b;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Open Career Hub</a></p>
+<p style="color:#6b7180;font-size:12px;margin-top:18px">Sent by your Career Hub. Business data © OpenStreetMap contributors.</p></div>"""
 
 
 def send(html_body, subject):
@@ -120,10 +96,9 @@ def main(force=False):
     if not force and (now_ist.hour < C.DIGEST_HOUR_IST or state.get("digest_last_day") == today):
         print("digest: not due yet")
         return
-    top, fresh, cos, plat, earned, jobs = build(state)
-    space_url = os.environ.get("APP_URL") or "https://dashboard.render.com"   # your Render link (repo variable APP_URL)
-    body = render(top, fresh, cos, plat, earned, space_url, jobs)
-    subject = f"🎯 {len(fresh)} new gigs · {now_ist.strftime('%d %b')}" + (f" · top: {top[0]['title'][:45]}" if top else "")
+    b = build(state)
+    body = render(b, os.environ.get("APP_URL") or "https://dashboard.render.com")   # your Render link (repo variable APP_URL)
+    subject = f"Career Hub {now_ist.strftime('%d %b')}: {len(b['ready'])} jobs ready, {len(b['clients'])} businesses to message"
     if send(body, subject):
         state["digest_last_day"], state["digest_last_ts"] = today, time.time()
         os.makedirs(os.path.join(DATA_DIR, "gigs"), exist_ok=True)
