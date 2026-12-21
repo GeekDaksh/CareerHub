@@ -232,7 +232,7 @@ def run(fetch=overpass, search=None, now=None):
     doc = _load()
     old, areas = {l["id"]: l for l in doc.get("clients", [])}, doc.get("areas", {})
     keep = dict(old)
-    order = sorted(C.CLIENT_AREAS, key=lambda a: (areas.get(a, {}).get("ok_at", 0), list(C.CLIENT_AREAS).index(a)))
+    order = sorted(C.CLIENT_AREAS, key=lambda a: (areas.get(a, {}).get("ok_at", 0), areas.get(a, {}).get("tried", 0), list(C.CLIENT_AREAS).index(a)))
     done, began = 0, time.time()
     for a in order:
         if time.time() - began > C.CLIENT_MAX_SECONDS or done >= C.CLIENT_AREAS_PER_RUN or now - areas.get(a, {}).get("ok_at", 0) < C.CLIENT_AREA_DAYS * 86400:
