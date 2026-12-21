@@ -859,7 +859,7 @@ function careerBig() {
       <div class="jlist">${fresh.slice(0, nNew).map(jobRow).join("")}</div>
       ${fresh.length > nNew ? `<p><button class="mini" data-act="bmore" data-t="__new">Show all ${fresh.length} new</button></p>` : ""}` : "";
   // Shortlist: every role group and place, best fit first, minus what you've already acted on
-  const short = groupDupes(all.filter((j) => (j.fit || 0) >= 65 && !["dislike", "hidden"].includes(j.r) && !st("role:" + j.id)).sort((a, b) => b.fit - a.fit));
+  const short = groupDupes(all.filter((j) => (j.fit || 0) >= 65 && ["fits", "check"].includes(j.fresher_fit) && !["dislike", "hidden"].includes(j.r) && !st("role:" + j.id)).sort((a, b) => b.fit - a.fit));
   const nShort = more.__short ? Math.min(short.length, 60) : Math.min(short.length, 12);
   const shortSection = !S.f.bco && !q && short.length ? `<div class="tier"><h3>Your shortlist</h3><span class="dim small">${short.length} roles that fit your field, level, resume and cities. Apply to these first.</span></div>
       <div class="jlist">${short.slice(0, nShort).map(jobRow).join("")}</div>
