@@ -1,0 +1,15 @@
+# Used only by Vercel to run the web app. The data collectors (GitHub Actions) keep using requirements.txt.
+[project]
+name = "career-hub"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.115.12",
+    "uvicorn==0.34.2",
+    "huggingface_hub>=0.30",
+    "pypdf==6.17.0",
+    "requests==2.34.2",
+]
+
+[tool.vercel]
+entrypoint = "vercel_entry:app"

@@ -38,7 +38,8 @@ if HF_TOKEN and not DATA_REPO:          # same default as common/hfstore.py: <yo
         print("server: could not find the data store name:", e)
 APP_PASSWORD = os.environ.get("APP_PASSWORD") or ""
 SESSION_SECRET = (os.environ.get("SESSION_SECRET") or "").encode()
-ON_PUBLIC_HOST = bool(os.environ.get("RENDER"))      # Render sets RENDER=true; its links are public
+ON_PUBLIC_HOST = bool(os.environ.get("RENDER") or os.environ.get("VERCEL"))   # Render / Vercel set these; their links are public
+SERVERLESS = bool(os.environ.get("VERCEL"))   # Vercel freezes the app between requests: no timers that fire later
 SESSION_DAYS = 30
 MAX_FAILS_PER_IP, MAX_FAILS_TOTAL, FAIL_WINDOW = 5, 30, 15 * 60
 LOCAL = os.environ.get("DATA_DIR", "data")
@@ -350,6 +351,9 @@ def _flush(u=OWNER):
 
 
 def _schedule_flush(u=OWNER):
+    if SERVERLESS:              # a 15 s timer may never fire on Vercel, so save this click now
+        _flush(u)
+        return
     R = _react(u)
     with REACT_LOCK:
         if R["timer"] is None:
