@@ -44,8 +44,12 @@ def build(state, now=None):
     apps = {j["id"]: j for j in jload("careers/app.json", {}).get("jobs", [])}
     packs = jload("careers/packs.json", {})
     # answers are written only for the best matches, best first, so the newest packs are the day's picks
-    ready = [apps[k] for k, v in sorted(packs.items(), key=lambda kv: -kv[1].get("at", 0)) if k in apps and not st("role:" + k)][:5]
-    roles = [r for r in jload("roles/roles.json", {}).get("roles", []) if r.get("location_ok", True) and not st(f"role:{r['id']}")][:3]
+    # jobs you applied to, rejected or marked "not for me" stay out of the email too, copies in other cities included
+    same = lambda x: " ".join(f"{str(x.get('company'))[:60]}|{str(x.get('title'))[:120]}".lower().split())
+    gone = {same(v) for v in jload("careerprefs/reactions.json", {}).get("reactions", {}).values() if v.get("r") in ("dislike", "hidden")}
+    gone |= {same(v["meta"]) for k, v in items.items() if k.startswith("role:") and v.get("meta") and v.get("status") in ("applied", "interview", "offer", "rejected", "hidden")}
+    ready = [apps[k] for k, v in sorted(packs.items(), key=lambda kv: -kv[1].get("at", 0)) if k in apps and not st("role:" + k) and same(apps[k]) not in gone][:5]
+    roles = [r for r in jload("roles/roles.json", {}).get("roles", []) if r.get("location_ok", True) and not st(f"role:{r['id']}") and same(r) not in gone][:3]
     issues = [x for x in jload("gigs/issues.json", {}).get("issues", []) if not st("issue:" + x["id"].split(":", 1)[1])][:3]
     posts = [g for g in jload("gigs/gigs.json", {}).get("gigs", []) if g.get("visible") and g.get("contact") and not st(f"gig:{g['id']}")]
     due = [v for k, v in items.items() if k.startswith("gig:") and v.get("status") in ("contacted", "bid") and _days(v.get("updated"), now) >= 3]

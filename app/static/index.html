@@ -256,7 +256,7 @@ const S = {ws: "jobs", tab: "foryou", f: {}, sel: {}, sent: {}, draft: {}};
 const NAV = {jobs: "Jobs", apps: "Applications", freelance: "Freelance", me: "Me"};
 const TABS = {
   jobs: [["foryou", "For you"], ["new", "New"], ["all", "All"], ["boards", "Job boards"], ["saved", "Saved"]],
-  apps: [["apps", "Applications"]],
+  apps: [["applied", "Applied"], ["ready", "To apply"]],
   freelance: [["posts", "Projects"], ["issues", "GitHub issues"], ["progress", "In progress"], ["money", "Money"]],
   me: [["resumes", "Resumes"], ["answers", "My answers"], ["startups", "Startup contacts"], ["companies", "Companies"],
        ["sites", "Job sites"], ["settings", "Settings"], ["safety", "Safety"], ["status", "Status"]],
@@ -264,7 +264,7 @@ const TABS = {
 const OWNER_ONLY = {freelance: 1, "me/startups": 1};
 const isOwner = () => !D || !D.user || D.user.owner;
 const tabsOf = (ws) => TABS[ws].filter(([k]) => isOwner() || !(OWNER_ONLY[ws] || OWNER_ONLY[ws + "/" + k]));
-const OLD = {"career/today": "jobs/foryou", "career/big": "jobs/foryou", "career/jobs": "jobs/boards", "career/resumes": "me/resumes", "career/apps": "apps/apps",
+const OLD = {"career/today": "jobs/foryou", "career/big": "jobs/foryou", "career/jobs": "jobs/boards", "career/resumes": "me/resumes", "career/apps": "apps/applied", "apps/apps": "apps/applied",
   "career/companies": "me/startups", "career/sites": "me/sites", "freelance/today": "freelance/posts", "freelance/contact": "freelance/posts", "freelance/gigs": "freelance/posts",
   "freelance/pipe": "freelance/progress", "freelance/earn": "freelance/money", settings: "me/settings", safety: "me/safety", status: "me/status"};
 const wide = () => matchMedia("(min-width:960px)").matches;
@@ -309,7 +309,7 @@ const fsel = (group, all) => S.f[group] && S.f[group].length ? S.f[group] : all;
 
 
 /* ---------- router ---------- */
-function go(ws, tab) { S.ws = ws; S.tab = tab || tabsOf(ws)[0][0]; S.n = 40; S.panel = false; S.keep = {}; S.v = (S.v || 0) + 1; closeSheet(); location.hash = S.ws + "/" + S.tab; render(); window.scrollTo({top: 0}); }
+function go(ws, tab) { S.ws = ws; S.tab = tab || tabsOf(ws)[0][0]; S.n = 40; S.panel = false; S.v = (S.v || 0) + 1; closeSheet(); location.hash = S.ws + "/" + S.tab; render(); window.scrollTo({top: 0}); }
 function readHash() {
   let h = location.hash.slice(1); h = OLD[h] || h;
   let [ws, tab] = h.split("/");
@@ -324,7 +324,7 @@ document.addEventListener("click", (e) => {
   else if (b.dataset.chip) toggleChip(b.dataset.chip, b.dataset.v, JSON.parse(b.closest("[data-all]")?.dataset.all || "[]"));
   else if (b.dataset.act) ACT[b.dataset.act](b.dataset, b);
 });
-window.addEventListener("hashchange", () => { const was = S.ws + "/" + S.tab; readHash(); if (was !== S.ws + "/" + S.tab) { S.keep = {}; S.v = (S.v || 0) + 1; render(); } });
+window.addEventListener("hashchange", () => { const was = S.ws + "/" + S.tab; readHash(); if (was !== S.ws + "/" + S.tab) { S.v = (S.v || 0) + 1; render(); } });
 matchMedia("(min-width:960px)").addEventListener("change", () => { closeSheet(); if (D) render(); });
 const saveF = () => store.set("f:" + (S._user || "daksh"), S.f);
 
@@ -504,25 +504,39 @@ ACT.saveanswers = async () => {
 };
 
 /* ---------- JOBS: one list, the open job beside it ---------- */
-const isDone = (id) => DONE.includes(st("role:" + id)) && !(S.keep || {})[id];      // a job you just marked stays in view until you change page
-const seenOk = (j) => !["dislike", "hidden"].includes(j.r) && !isDone(j.id);
-const isShort = (j) => (j.fit || 0) >= 65 && ["fits", "check"].includes(j.fresher_fit) && seenOk(j);
-const openRoles = () => D.roles.filter((r) => !isDone(r.id) && (S.f.allroles || (r.roles || []).length));
+// Applied, rejected and "not for me" jobs leave every list at once, with their copies: the same title at the same company
+// in another city, on a job board, or posted again later under a new number
+const jobKey = (company, title) => company && title ? `${String(company).slice(0, 60)}|${String(title).slice(0, 120)}`.toLowerCase().replace(/\s+/g, " ").trim() : "";
+const goneMemo = {};
+function goneKeys() {
+  if (goneMemo.d !== D || goneMemo.v !== S.v) {
+    const g = new Set(D.careers?.gone || []);
+    for (const j of bigRows()) if (["dislike", "hidden"].includes(j.r)) g.add(jobKey(j.company, j.title));
+    for (const [k, v] of Object.entries(T())) if (k.startsWith("role:") && DONE.includes(v.status) && v.meta) g.add(jobKey(v.meta.company, v.meta.title));
+    g.delete(""); goneMemo.d = D; goneMemo.v = S.v; goneMemo.set = g;
+  }
+  return goneMemo.set;
+}
+const isGone = (j) => ["dislike", "hidden"].includes(j.r) || DONE.includes(st("role:" + j.id)) || goneKeys().has(jobKey(j.company, j.title));
+const isShort = (j) => (j.fit || 0) >= 65 && ["fits", "check"].includes(j.fresher_fit) && !isGone(j);
+const openRoles = () => D.roles.filter((r) => !isGone(r) && (S.f.allroles || (r.roles || []).length));
 const memo = {};
 function shortlist() {                                // grouped once per data load / tracker change
   if (memo.d !== D || memo.v !== S.v) { memo.d = D; memo.v = S.v; memo.list = groupDupes(bigRows().filter(isShort).sort((a, b) => b.fit - a.fit)); }
   return memo.list;
 }
-const COUNT = {"jobs/foryou": () => shortlist().length, "jobs/new": () => shortlist().filter(isNew).length, "jobs/saved": () => savedRoles().length,
+const appsIn = (...x) => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && v.meta && x.includes(v.status));
+const COUNT = {"apps/applied": () => appsIn("applied", "interview", "offer").length, "apps/ready": () => appsIn("queued").length + autoPicks().length,
+  "jobs/foryou": () => shortlist().length, "jobs/new": () => shortlist().filter(isNew).length, "jobs/saved": () => savedRoles().length,
   "freelance/posts": () => openPosts().length, "freelance/issues": () => openIssues().length, "freelance/progress": () => inProgress().length};
-const savedRoles = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && (["saved", "queued"].includes(v.status) || (S.keep || {})[k.slice(5)]) && v.meta);
+const savedRoles = () => Object.entries(T()).filter(([k, v]) => k.startsWith("role:") && ["saved", "queued"].includes(v.status) && v.meta);
 const place = (j) => j.reach === "abroad" ? `${city(j.location)}, ${(VISA[j.visa] || VISA.unknown)[1]}` : j.reach === "remote-open" ? "Remote" : j.reach === "remote-unclear" ? "Remote, check country"
   : (j.cities || [city(j.location)]).slice(0, 2).join(", ") + ((j.cities || []).length > 2 ? ` and ${j.cities.length - 2} more` : "");
 const stateTag = (id) => ({queued: ' · <span class="tP">Claude will fill it</span>', saved: ' · <span class="tC">saved</span>', applied: ' · <span class="tA">applied</span>'}[st("role:" + id)] || "");
 // The three choices on every job. Each one changes colour and wording when it's on; press again to undo it
 const choices = (key, meta) => [["applied", "I've applied", "Applied ✓", "isA"], ["queued", "Let Claude fill it", "In Claude's queue ✓", "isQ"], ["saved", "Save", "Saved ✓", "isS"]].map(([v, off, on, cls]) => { const is = st(key) === v;
   return `<button class="ghost ${is ? cls : ""}" aria-pressed="${is}" data-act="choose" data-key="${esc(key)}" data-s="${v}" data-meta='${esc(meta)}'>${is ? on : off}</button>`; }).join("") ;
-const queueNote = (key) => st(key) === "queued" ? '<p class="qnote" role="status">Waiting for Claude. Tell Claude <b>“apply to my Career Hub queue”</b> and it fills the form. You check it and press Submit. <button class="mini" data-act="goto" data-to="apps/apps">See the queue</button></p>' : "";
+const queueNote = (key) => st(key) === "queued" ? '<p class="qnote" role="status">Waiting for Claude. Tell Claude <b>“apply to my Career Hub queue”</b> and it fills the form. You check it and press Submit. <button class="mini" data-act="goto" data-to="apps/ready">See the queue</button></p>' : "";
 const jobItem = (j) => item("job:" + j.id, esc(j.title), `${esc(j.company)} · ${esc(place(j))}${j.posted ? " · " + esc(ago(j.posted)) : ""}${j.pack ? ' · <span class="tA">answers ready</span>' : ""}${j.fresher_fit === "check" ? ' · <span class="tC">level not stated</span>' : j.fresher_fit === "stretch" ? ' · <span class="tC">asks 1–3 years</span>' : ""}${stateTag(j.id)}`, j.fit || "–", numCls(j.fit || 0));
 const roleItem = (r) => item("role:" + r.id, esc(r.title), `${esc(r.company || "Company")} · ${esc(r.location || "")} · ${esc(ago(r.posted || r.first_seen))} · ${esc(r.platform || "")}${r.trust?.verdict === "unverified" ? ' · <span class="tC">check the source</span>' : ""}${stateTag(r.id)}`, r.score, numCls(r.score));
 const hit = (q, ...t) => !q || q.split(/\s+/).every((w) => t.join(" ").toLowerCase().includes(w));
@@ -548,8 +562,8 @@ function jobsView() {
   } else {
     const fW = fsel("bwhere", WHERE), all = bigRows(), fG = fsel("bgrp", ["ML & AI"]), fF = fsel("bfit", ["fits", "check"].map((k) => FITS[k]));
     if (tab === "all") {
-      rows = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && !isDone(j.id) &&
-        (S.f.bnotelig || !j.elig || j.elig.ok) && (S.f.bdis || !["dislike", "hidden"].includes(j.r)) && (!S.f.bco || j.company === S.f.bco) && hit(q, j.title, j.company, j.location, j.family, ...(j.specialties || [])));
+      rows = all.filter((j) => fG.includes(roleGroup(j)) && fF.includes(FITS[j.fresher_fit]) && fW.includes(whereOf(j)) && (S.f.bdis || !isGone(j)) &&
+        (S.f.bnotelig || !j.elig || j.elig.ok) && (!S.f.bco || j.company === S.f.bco) && hit(q, j.title, j.company, j.location, j.family, ...(j.specialties || [])));
       const so = S.f.bsort || "fit", t = (j) => j.posted || j.first_seen || 0;
       rows = groupDupes(rows.sort(so === "new" ? (a, b) => t(b) - t(a) : so === "company" ? (a, b) => a.company_rank - b.company_rank || (b.fit || 0) - (a.fit || 0) : so === "fy" ? (a, b) => (b.fy ?? 50) - (a.fy ?? 50) : (a, b) => (b.fit || 0) - (a.fit || 0) || t(b) - t(a)));
       filters = `<div class="frow" data-all='${esc(JSON.stringify(GROUPS))}'><span class="lab">Role</span>${chips(GROUPS, fG, "bgrp")}</div>
@@ -562,7 +576,7 @@ function jobsView() {
       empty = tab === "new" ? "No new good fits in the last 48 hours. New jobs are collected several times a day." : D.resumes.length ? "Nothing fits with these filters. Try All." : 'Upload a resume first, so jobs can be matched to it. <button class="mini" data-act="goto" data-to="me/resumes">Upload a resume</button>';
     }
     filters += `<div class="frow" data-all='${esc(JSON.stringify(WHERE))}'><span class="lab">Where</span>${chips(WHERE, fW, "bwhere")}</div>${tab === "all" ? `
-      <div class="frow"><span class="lab">Show</span>${tog("bnotelig", "Jobs I'm not eligible for")}${tog("bdis", "Jobs I rejected")}</div>
+      <div class="frow"><span class="lab">Show</span>${tog("bnotelig", "Jobs I'm not eligible for")}${tog("bdis", "Jobs I applied to or rejected")}</div>
       <div class="frow"><span class="lab">Order</span><select class="sel" aria-label="Order" data-change="pick" data-key="bsort">${[["fit", "Best fit"], ["new", "Newest"], ["company", "Biggest companies"]].concat(learnOn() ? [["fy", "Learned from me"]] : []).map(([v, l]) => `<option value="${v}" ${(S.f.bsort || "fit") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}`;
     keys = rows.slice(0, n).map((j) => "job:" + j.id); draw = jobItem;
   }
@@ -585,16 +599,17 @@ ACT.opened = (d) => { S.sent[d.key] = 1; setTimeout(detail, 300); };        // a
 async function mark(key, s, meta, msg) {
   const before = T()[key], sel = S.sel[S.ws]; delete S.sent[key];
   advance(sel); D.tracker.items[key] = {...(before || {}), status: s, updated: new Date().toISOString(), meta: meta || before?.meta}; S.v = (S.v || 0) + 1; render();
-  const back = async () => { D.tracker.items[key] = before || {}; S.v++; S.sel[S.ws] = sel; render(); await post("/api/track", {key, status: before?.status || "", meta: before?.meta || meta}); };
+  const back = async () => { if (key.startsWith("role:") && bigRows().some((x) => x.id === key.slice(5))) post("/api/react", {id: key.slice(5), r: "none"}).catch(() => {}); D.tracker.items[key] = before || {}; S.v++; S.sel[S.ws] = sel; render(); await post("/api/track", {key, status: before?.status || "", meta: before?.meta || meta}); };
   try { await post("/api/track", {key, status: s, meta}); toast(msg, false, () => back().catch(() => toast("Couldn't undo", true))); return true; }
   catch (e) { D.tracker.items[key] = before || {}; S.v++; render(); toast("Couldn't save. Try again", true); return false; }
 }
-const SAID = {applied: "Marked as applied. It's in Applications", saved: "Saved", queued: "Added to Claude's queue in Applications", hidden: "Removed from your list"};
-ACT.choose = async (d) => {                             // stays on the job: colour, wording and the list all change at once
+const SAID = {applied: "Moved to Applications, under Applied", saved: "Saved", queued: "Added to Claude's queue in Applications", hidden: "Removed from your list"};
+ACT.choose = async (d) => {                             // saved / queue: stays on the job; colour, wording and the list change at once
   const key = d.key, id = key.slice(5), before = T()[key] || {}, on = before.status === d.s, v = on ? "" : d.s, meta = JSON.parse(d.meta);
+  if (d.s === "applied" && !on) return ACT.role(d);          // applied: leaves the list now, the next job opens
   if ((S.busy = S.busy || {})[key]) return; S.busy[key] = 1;
   const show = () => { S.v = (S.v || 0) + 1; const y = $("#detail")?.scrollTop || 0; render(); if ($("#detail")) $("#detail").scrollTop = y; if (!wide() && $("#dlg").open) detail(); };
-  delete S.sent[key]; (S.keep = S.keep || {})[id] = 1;
+  delete S.sent[key];
   D.tracker.items[key] = v ? {...before, status: v, updated: new Date().toISOString(), meta} : {}; show();
   document.querySelector(`[data-act="choose"][data-key="${CSS.escape(key)}"][data-s="${d.s}"]`)?.focus({preventScroll: true});
   try {
@@ -611,9 +626,10 @@ ACT.role = async (d) => {
 ACT.reject = async (d) => {                             // "Not for me": gone at once, teaches the ranking, can be undone
   const sel = S.sel[S.ws], row = bigRows().find((x) => x.id === d.id), before = row ? row.r || null : null;
   const put = (v) => { if (row) row.r = v; if (JOBS[d.id]) JOBS[d.id].r = v; S.v = (S.v || 0) + 1; };
+  const k = row && jobKey(row.company, row.title), wasGone = (D.careers?.gone || []).includes(k);
   put("dislike"); advance(sel); render();
   try { await post("/api/react", {id: d.id, r: "dislike", reason: d.reason || null});
-    toast("Removed. Fewer like this from now on", false, async () => { put(before); S.sel[S.ws] = sel; render(); await post("/api/react", {id: d.id, r: before || "none"}).catch(() => {}); }); }
+    toast("Removed. Fewer like this from now on", false, async () => { if (!wasGone && D.careers?.gone) D.careers.gone = D.careers.gone.filter((x) => x !== k); put(before); S.sel[S.ws] = sel; render(); await post("/api/react", {id: d.id, r: before || "none"}).catch(() => {}); }); }
   catch (e) { put(before); render(); toast("Couldn't save. Try again", true); }
 };
 ACT.like = async (d) => {
@@ -665,7 +681,7 @@ async function jobDetail(id, key) {
     ${pts ? `<h3>Change this in your resume</h3>${pts}` : ""}
     <h3>What the post says</h3><div class="desc">${esc(j.desc || "This site doesn't give the text in its list. Open the official page.")}</div>
     <h3>Teach it</h3><div class="row"><button class="mini ${j.r === "like" ? "on" : ""}" data-act="like" data-id="${esc(id)}">More like this</button>${Object.entries(DIS_REASONS).map(([k, v]) => `<button class="mini" data-act="reject" data-id="${esc(id)}" data-reason="${k}">${esc(v)}</button>`).join("")}</div>
-    ${(j.similar || []).length ? `<h3>Similar jobs</h3><div class="list">${j.similar.slice(0, 4).map((x) => `<button class="item" data-act="open" data-k="job:${esc(x.id)}"><span class="t">${esc(x.title)}</span><span class="s">${esc(x.company)} · ${esc(city(x.location))}</span></button>`).join("")}</div>` : ""}`, key);
+    ${(j.similar = (j.similar || []).filter((x) => !isGone(x))).length ? `<h3>Similar jobs</h3><div class="list">${j.similar.slice(0, 4).map((x) => `<button class="item" data-act="open" data-k="job:${esc(x.id)}"><span class="t">${esc(x.title)}</span><span class="s">${esc(x.company)} · ${esc(city(x.location))}</span></button>`).join("")}</div>` : ""}`, key);
 }
 ACT.retry = () => detail();
 
@@ -698,17 +714,17 @@ function appsView() {
   const jm = (j) => JSON.stringify({title: j.title, company: j.company, url: j.url, platform: "Official careers site", location: j.location || "", resume: j.best || ""});
   const line = (key, m, why, extra) => `<div class="line"><div><div class="t"><a href="${safeUrl(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title)}</a></div><div class="s">${esc(m.company || "")}${m.location ? " · " + esc(city(m.location)) : ""} · resume: ${esc(m.resume || "best match")} · ${why}</div></div><div class="row">${extra}</div></div>`;
   const late = all.filter(([, v]) => v.status === "applied" && daysSince(v.updated) >= 7);
-  return bar("Applications") + `<p class="lead">You've applied to <b>${appliedWeek()}</b> this week. Rejected so far: ${all.filter(([, v]) => v.status === "rejected").length}.</p>
-    <section class="stagebox" id="apply-queue"><h2>Ready to apply (${q.length + auto.length})</h2>
+  if (S.tab === "ready") return bar("Applications") + `<section class="stagebox" id="apply-queue"><h2>Ready to apply (${q.length + auto.length})</h2>
       <p class="lead">Tell Claude: <b>“apply to my Career Hub queue”</b>. It opens each job in your Chrome, fills the form with your saved answers and stops there. You check it and press Submit.</p>
       ${missing.length ? `<p class="note">${plural(missing.length, "answer is", "answers are")} still empty, so forms can't be filled fully. <button class="mini" data-act="goto" data-to="me/answers">Fill them in once</button></p>` : ""}
       ${q.length + auto.length ? `<div class="list" style="margin-top:10px">${q.map(([k, v]) => line(k, v.meta, "added by you", `<button class="mini" data-act="move" data-key="${esc(k)}" data-s="applied">I applied</button><button class="mini" data-act="move" data-key="${esc(k)}" data-s="saved">Take out</button>`)).join("")}
-        ${auto.map((j) => line("role:" + j.id, JSON.parse(jm(j)), `picked for you, fits ${j.fit}${j.pack ? ", answers ready" : ""}`, `<button class="mini" data-act="peek" data-id="${esc(j.id)}">Look</button><button class="mini" data-act="role" data-key="role:${esc(j.id)}" data-s="applied" data-meta='${esc(jm(j))}'>I applied</button><button class="mini" data-act="reject" data-id="${esc(j.id)}">Skip</button>`)).join("")}</div>` : '<p class="empty">Nothing waiting. New picks appear here by themselves after each update.</p>'}</section>
+        ${auto.map((j) => line("role:" + j.id, JSON.parse(jm(j)), `picked for you, fits ${j.fit}${j.pack ? ", answers ready" : ""}`, `<button class="mini" data-act="peek" data-id="${esc(j.id)}">Look</button><button class="mini" data-act="role" data-key="role:${esc(j.id)}" data-s="applied" data-meta='${esc(jm(j))}'>I applied</button><button class="mini" data-act="reject" data-id="${esc(j.id)}">Skip</button>`)).join("")}</div>` : '<p class="empty">Nothing waiting. New picks appear here by themselves after each update.</p>'}</section>`;
+  return bar("Applications") + `<p class="lead">You've applied to <b>${appliedWeek()}</b> this week. Rejected so far: ${all.filter(([, v]) => v.status === "rejected").length}.</p>
     ${late.length ? `<section class="stagebox"><h2>Follow up (${late.length})</h2><p class="lead">No news for a week. Send this once to the recruiter or your contact there.</p><div class="list">${late.map(([k, v]) => { const t = `Hello, I applied for the ${v.meta.title} role at ${v.meta.company} last week and I'm still very interested. Is there anything else you need from me, or an update on the timeline? Thank you, ${D.profile.first_name}`;
       return `<div class="line"><div><div class="t">${esc(v.meta.title)}</div><div class="s">${esc(v.meta.company)} · applied ${agoDays(v.updated)}</div></div><div class="row"><button class="mini" data-act="copy" data-t="${esc(t)}">Copy message</button><button class="mini" data-act="move" data-key="${esc(k)}" data-s="interview">They replied</button><button class="mini" data-act="move" data-key="${esc(k)}" data-s="rejected">Close it</button></div></div>`; }).join("")}</div></section>` : ""}
     ${STAGES.map(([s, l]) => { const mine = all.filter(([, v]) => v.status === s).sort((a, b) => String(b[1].updated).localeCompare(a[1].updated));
       return `<section class="stagebox"><h2>${l} (${mine.length})</h2>${mine.length ? `<div class="list">${mine.map(([k, v]) => `<div class="line"><div><div class="t"><a href="${safeUrl(v.meta.url)}" target="_blank" rel="noopener noreferrer">${esc(v.meta.title)}</a></div><div class="s">${esc(v.meta.company || v.meta.platform || "")} · since ${esc(String(v.updated).slice(0, 10))}</div></div>
-        <div class="row">${mover(k, s, [...STAGES, ["rejected", "Rejected"]])}</div></div>`).join("")}</div>` : `<p class="empty">${s === "applied" ? "Jobs move here when you say you applied." : "Nothing here yet."}</p>`}</section>`; }).join("")}`;
+        <div class="row">${mover(k, s, [...STAGES, ["rejected", "Rejected"]])}</div></div>`).join("")}</div>` : `<p class="empty">${s === "applied" ? "Nothing here yet. Press I've applied on a job and it moves here." : "Nothing here yet."}</p>`}</section>`; }).join("")}`;
 }
 const mover = (k, s, opts) => `<select class="sel" aria-label="Stage" data-change="move" data-key="${esc(k)}">${opts.map(([v, l]) => `<option value="${v}" ${v === s ? "selected" : ""}>${l}</option>`).join("")}</select>`;
 ACT.peek = (d) => { S.sel.jobs = "job:" + d.id; go("jobs", "foryou"); if (!wide()) { S.sel.jobs = "job:" + d.id; detail(); } };

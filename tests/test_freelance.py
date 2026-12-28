@@ -99,5 +99,14 @@ chk(len(d["issues"]) == len(rows) and "issues" not in gd and gd["careers"]["rows
 chk(own.get("/api/job", params={"id": "off:x:1"}).json()["pack"] and not gst.get("/api/job", params={"id": "off:x:1"}).json()["pack"], "ready answers are only on Daksh's job page")
 chk(own.post("/api/track", json={"key": "issue:1", "status": "working", "meta": {"title": "x"}}, headers=H).status_code == 200, "an issue can be marked as being worked on")
 chk(gst.post("/api/track", json={"key": "issue:1", "status": "working"}, headers=H).status_code == 400 and own.post("/api/track", json={"key": "issue:1", "status": "x"}, headers=H).status_code == 400, "other profiles and unknown steps are refused")
+# ---- "not for me" follows the job, is saved when the site stops, and stays out of the email
+chk(own.post("/api/react", json={"id": "off:x:1", "r": "dislike", "reason": None}, headers=H).status_code == 200, "a job can be rejected")
+chk(own.get("/api/data?fresh=1").json()["careers"]["gone"] == ["amazon|ml engineer"] and gst.get("/api/data?fresh=1").json()["careers"]["gone"] == [], "rejected by title and company, for that profile only")
+server.flush_on_exit()
+chk(json.load(open(os.path.join(WORK, "careerprefs", "reactions.json")))["reactions"]["off:x:1"]["r"] == "dislike", "a click made just before the site stops is saved")
+from notify import digest as DG  # noqa: E402
+chk(DG.build({})["ready"] == [], "a rejected job is not in the morning email")
+own.post("/api/react", json={"id": "off:x:1", "r": "none"}, headers=H); server.flush_on_exit()
+chk([j["id"] for j in DG.build({})["ready"]] == ["off:x:1"] and own.get("/api/data?fresh=1").json()["careers"]["gone"] == [], "undo brings it back everywhere")
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall freelance checks passed")
 sys.exit(1 if FAILS else 0)

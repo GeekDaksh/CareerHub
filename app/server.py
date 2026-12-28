@@ -362,6 +362,15 @@ def _schedule_flush(u=OWNER):
             R["timer"].start()
 
 
+@app.on_event("shutdown")
+def flush_on_exit():
+    """The site can restart or go to sleep inside the 15 s wait: save the waiting likes / 'not for me' clicks first."""
+    for u, R in list(REACTS.items()):
+        if R["timer"] is not None:
+            R["timer"].cancel()
+            _flush(u)
+
+
 def model_for(jobs, u=OWNER):
     rs = list(reactions(u).values())
     return LEARN.Model(rs, [features(j) for j in jobs])
@@ -481,7 +490,10 @@ def careers_view(resumes, u=OWNER):
                               "why": "waiting for the next update (it looks for this company's job list then)"})
     learn = m.summary()
     learn["check"] = chk.get(u, (None, None))[1]
-    return {"rows": rows, "updated": doc.get("updated"), "links": [l for l in doc.get("links") or [] if visible_to(l, u)],
+    # "Not for me" follows the job, not only its number: the same title at the same company in another city, or posted again, stays away
+    gone = sorted({re.sub(r"\s+", " ", f"{str(v.get('company'))[:60]}|{str(v.get('title'))[:120]}".lower()).strip()
+                   for v in react.values() if v.get("r") in ("dislike", "hidden") and v.get("title") and v.get("company")})
+    return {"rows": rows, "gone": gone, "updated": doc.get("updated"), "links": [l for l in doc.get("links") or [] if visible_to(l, u)],
             "health": {k: v for k, v in health.items() if k in roster}, "nontech_hidden": hidden_nt,
             "companies": companies, "mine": mine, "learn": learn,
             "profile": {k: prof.get(k) for k in ("degree", "grad_year")}}
