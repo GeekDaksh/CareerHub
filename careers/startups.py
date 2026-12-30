@@ -295,6 +295,9 @@ def rank(now=None, yc=None):
         rs = sorted(roles.get(k, []), key=lambda r: -r["fit"])
         pl = plan.get(k, {})
         sc, parts = score(s, rs, people.get(k, []), pl.get("careers_email") or pl.get("general_email"))
+        near = {r.get("reach") for r in rs}
+        if not s.get("where"):
+            s["where"] = "India" if "india" in near else "Remote" if near & {"remote-open", "remote-unclear"} else "Abroad" if near else ""
         good = [r for r in rs if r["fit"] >= 55]
         if not good and (sc < 45 or s.get("where") == "Abroad"):
             continue
