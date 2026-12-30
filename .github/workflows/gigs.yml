@@ -1,19 +1,19 @@
 name: Gig + job radar
-# Aim: 4 runs a day. GitHub drops many scheduled runs on free repos (measured Dec 2026: 1-2 of 4 a day ran),
-# so it is asked every 2 hours and a run that comes less than 5 h after the last finished one stops at once.
+# Aim: a run about every 3 hours (Dec 31: jobs were noticed too late). GitHub drops many scheduled runs on free repos (measured Dec 2026: 1-2 of 4 a day ran),
+# so it is asked every hour and a run that comes less than 2.5 h after the last finished one stops at once.
 # The morning run also sends the morning email.
 on:
   schedule:
-    - cron: "45 */2 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 concurrency:
   group: gig-radar
   cancel-in-progress: false
 permissions:
   contents: read
-  actions: read            # only to look up when this workflow last ran (the 5-hour gap check)
+  actions: read            # only to look up when this workflow last ran (the gap check)
 jobs:
-  gate:                      # scheduled runs: skip if the last good run started under 5 hours ago
+  gate:                      # scheduled runs: skip if the last good run started under 2.5 hours ago
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -27,14 +27,14 @@ jobs:
           # last run that really collected (a skipped run finishes in under a minute, so runs under 5 min don't count)
           last=$(gh api "repos/${{ github.repository }}/actions/workflows/gigs.yml/runs?status=success&per_page=30" \
             --jq '[.workflow_runs[] | select(((.updated_at|fromdate) - (.run_started_at|fromdate)) > 300)][0].run_started_at // ""')
-          if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 18000 ]; then
-            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "::notice::last good run started $last (under 5 h ago), so this one skips"
+          if [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 9000 ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "::notice::last good run started $last (under 2.5 h ago), so this one skips"
           fi
   radar:
     needs: gate
     if: needs.gate.outputs.skip != '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 60     # wider search (Dec 17): ~40 min a run
+    timeout-minutes: 90
     env:
       DATA_DIR: data
       PYTHONUNBUFFERED: "1"      # show each source's result live in the run log
@@ -77,9 +77,17 @@ jobs:
         id: roles
         run: python -m roles.radar
         continue-on-error: true
+      - name: Find startups' job boards
+        id: startups
+        run: python -m careers.startups find
+        continue-on-error: true
       - name: Big companies' own careers sites (FAANG+ first)
         id: careers
         run: python -m careers.run
+        continue-on-error: true
+      - name: Rank startups
+        id: startuprank
+        run: python -m careers.startups rank
         continue-on-error: true
       - name: Write answers for the best new job matches
         id: packs
@@ -105,6 +113,7 @@ jobs:
           [ "${{ steps.roles.outcome }}" = "failure" ] && bad="$bad entry-level-jobs"
           [ "${{ steps.careers.outcome }}" = "failure" ] && bad="$bad big-company-careers"
           [ "${{ steps.issues.outcome }}" = "failure" ] && bad="$bad github-issues"
+          [ "${{ steps.startups.outcome }}${{ steps.startuprank.outcome }}" = "successsuccess" ] || bad="$bad startups"
           [ "${{ steps.packs.outcome }}" = "failure" ] && bad="$bad job-answers"
           [ "${{ steps.email.outcome }}" = "failure" ] && bad="$bad morning-email"
           if [ -n "$bad" ]; then echo "::error title=Part of the radar crashed::$bad (its data was not updated this run)"; exit 1; fi

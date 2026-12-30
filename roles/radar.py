@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timezone
 from email.header import decode_header, make_header
 from email.utils import parseaddr
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote_plus
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config as C  # noqa: E402
@@ -37,7 +37,10 @@ ALERT_SENDERS = {"linkedin.com": "LinkedIn", "naukri.com": "Naukri", "internshal
                  "wellfound.com": "Wellfound", "angel.co": "Wellfound", "indeed.com": "Indeed",
                  "instahyre.com": "Instahyre", "cutshort.io": "Cutshort", "foundit.in": "Foundit",
                  "hirist.tech": "Hirist", "glassdoor.com": "Glassdoor", "glassdoor.co.in": "Glassdoor",
-                 "unstop.com": "Unstop", "workatastartup.com": "YC Work at a Startup"}
+                 "unstop.com": "Unstop", "workatastartup.com": "YC Work at a Startup",
+                 "google.com": "Google Careers", "amazon.jobs": "Amazon Jobs"}      # his own alert emails: Google's site forbids bots
+OWN_ALERTS = {"Google Careers": ("Google", "https://www.google.com/about/careers/applications/jobs/results?location=India&q="),
+              "Amazon Jobs": ("Amazon", "https://www.amazon.jobs/en/search?country=IND&base_query=")}
 JOB_LINK = {
     "LinkedIn": re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(\d+)"),
     "Naukri": re.compile(r"naukri\.com/job-listings-[^?\s\"']+"),
@@ -50,6 +53,8 @@ JOB_LINK = {
     "Hirist": re.compile(r"hirist\.(?:tech|com)/j/[^?\s\"']+"),
     "Glassdoor": re.compile(r"glassdoor\.(?:co\.in|com)/(?:job-listing|partner/jobListing)[^\s\"']*"),
     "Unstop": re.compile(r"unstop\.com/(?:jobs|internships)/[^?\s\"']+"),
+    "Google Careers": re.compile(r"(?:www\.)?google\.com/about/careers/applications/jobs/results/\d+|careers\.google\.com/jobs/results/\d+"),
+    "Amazon Jobs": re.compile(r"(?:www\.)?amazon\.jobs/(?:[a-z]{2}/)?jobs/\d+"),
     "YC Work at a Startup": re.compile(r"workatastartup\.com/jobs/\d+"),
 }
 SEARCH_SITES = [("LinkedIn", "linkedin.com/jobs/view"), ("Naukri", "naukri.com/job-listings"),
@@ -190,7 +195,7 @@ def parse_alert(platform, html, text):
             c = canonical(platform, _unwrap(m.group(0))) if platform in JOB_LINK else None
             if c and c not in [x[0] for x in links]:
                 links.append((c, ""))
-    if not links:
+    if not links and platform not in OWN_ALERTS:
         return []
     body = re.sub(r"\s+", " ", soup.get_text(" ") if html else (text or ""))[:6000]
     out = llm.ask_json(ALERT_PROMPT.format(platform=platform, text=body,
@@ -202,7 +207,11 @@ def parse_alert(platform, html, text):
         try:
             u = links[int(j.get("link"))][0]
         except Exception:
-            continue
+            if platform not in OWN_ALERTS or not j.get("title"):
+                continue
+            u = OWN_ALERTS[platform][1] + quote_plus(str(j["title"])[:100])      # the link was hidden in a tracker: open the company's own search
+        if platform in OWN_ALERTS:
+            j["company"] = OWN_ALERTS[platform][0]
         if j.get("title") and norm(j["title"])[:12] in norm(body):
             jobs.append({"title": j["title"], "company": j.get("company"), "location": j.get("location") or "",
                          "desc": j.get("experience") or "", "url": u})
@@ -243,7 +252,8 @@ def from_alerts(state, health):
         M.login(user, pw)
         # all of Gmail, not only the inbox: Gmail tabs, filters and archiving often move alerts out of it
         M.select('"[Gmail]/All Mail"', readonly=True)
-        froms = " OR ".join(f"from:{d}" for d in ALERT_SENDERS)
+        froms = " OR ".join(f"from:{d}" for d in ALERT_SENDERS if d != "google.com")
+        froms += " OR (from:google.com subject:(job OR jobs OR career OR careers OR role OR roles))"      # not his other Google mail
         typ, data = M.uid("search", None, "X-GM-RAW", f'"newer_than:{C.ROLE_ALERT_DAYS}d ({froms})"')
         uids = (data[0] or b"").split()[-C.ROLE_ALERT_EMAILS_PER_RUN * 2:]
         for uid in reversed(uids):

@@ -179,7 +179,7 @@ AMAZON_CC = {"IRL": "Ireland", "LUX": "Luxembourg", "DEU": "Germany", "GBR": "Un
              "JPN": "Japan", "SGP": "Singapore", "AUS": "Australia", "ARE": "UAE"}
 
 
-def amazon(c, queries=QUERIES, pages=2):
+def amazon(c, pages=25):
     import config as CFG
     out = {}
     if CFG.ABROAD_ON:                          # new-grad / intern / ML roles in the target countries abroad (1 page each)
@@ -198,56 +198,22 @@ def amazon(c, queries=QUERIES, pages=2):
                         loc = f"{loc}, {AMAZON_CC[cc]}".strip(", ")      # so the country is always readable
                     out[x["id"]] = _job(c["name"], x["id"], x.get("title"), "https://www.amazon.jobs" + str(x.get("job_path") or ""),
                                         loc, x.get("posted_date"), desc, kind, "amazon.jobs", {"team": x.get("job_category")})
-    for q in queries:
-        for p in range(pages):
-            d = cget("https://www.amazon.jobs/en/search.json", params={
-                "base_query": q, "loc_query": "India", "country": "IND", "result_limit": 50, "offset": p * 50,
-                "sort": "recent"})
-            jobs = d.get("jobs") or []
-            for x in jobs:
-                if str(x.get("country_code", "")).upper() not in ("IND", "IN") and not in_reach(x.get("location")):
-                    continue
-                desc = " ".join(filter(None, [x.get("description"), "Basic qualifications: " + str(x.get("basic_qualifications") or ""),
-                                              "Preferred qualifications: " + str(x.get("preferred_qualifications") or "")]))
-                kind = "internship" if x.get("is_intern") else ("graduate" if x.get("university_job") else "")
-                out[x["id"]] = _job(c["name"], x["id"], x.get("title"), "https://www.amazon.jobs" + str(x.get("job_path") or ""),
-                                    x.get("normalized_location") or x.get("location"), x.get("posted_date"), desc, kind,
-                                    "amazon.jobs", {"team": x.get("job_category")})
-            if len(jobs) < 50:
-                break
-    return list(out.values())
-
-
-# ---------------------------------------------------------------- Google (data embedded in the results page)
-def _google_rows(html):
-    m = re.search(r"AF_initDataCallback\(\{key: 'ds:1'.*?data:(\[.*?\]), sideChannel", html, re.S)
-    if not m:
-        raise RuntimeError("Google careers page layout changed (ds:1 block not found)")
-    data = json.loads(m.group(1))
-    return data[0] if data and isinstance(data[0], list) else []
-
-
-def google(c, queries=QUERIES[:6], pages=2):
-    out = {}
-    for q in queries:
-        for p in range(1, pages + 1):
-            html = cget("https://www.google.com/about/careers/applications/jobs/results",
-                       params={"q": q, "location": "India", "page": p}, as_json=False)
-            rows = _google_rows(html)
-            for r in rows:
-                try:
-                    jid, title = r[0], r[1]
-                    locs = "; ".join(x[0] for x in (r[9] or []) if x)
-                    desc = " ".join(strip_html(x[1] if isinstance(x, list) else x, 3000) for x in (r[3], r[4], r[10]) if x)
-                    posted = (r[12] or [None])[0] if isinstance(r[12], list) else None
-                except (IndexError, TypeError):
-                    continue
-                if not in_reach(locs):
-                    continue
-                url = f"https://www.google.com/about/careers/applications/jobs/results/{jid}"
-                out[jid] = _job(c["name"], jid, title, url, locs, posted, desc, "", "google careers")
-            if len(rows) < 20:
-                break
+    # The whole India list, newest first, no search words (Dec 31 2026: with search words we had 163 of the newest 400)
+    for p in range(pages):
+        d = cget("https://www.amazon.jobs/en/search.json", params={
+            "loc_query": "India", "country": "IND", "result_limit": 100, "offset": p * 100, "sort": "recent"})
+        jobs = d.get("jobs") or []
+        for x in jobs:
+            if str(x.get("country_code", "")).upper() not in ("IND", "IN") and not in_reach(x.get("location")):
+                continue
+            desc = " ".join(filter(None, [x.get("description"), "Basic qualifications: " + str(x.get("basic_qualifications") or ""),
+                                          "Preferred qualifications: " + str(x.get("preferred_qualifications") or "")]))
+            kind = "internship" if x.get("is_intern") else ("graduate" if x.get("university_job") else "")
+            out[x["id"]] = _job(c["name"], x["id"], x.get("title"), "https://www.amazon.jobs" + str(x.get("job_path") or ""),
+                                x.get("normalized_location") or x.get("location"), x.get("posted_date"), desc, kind,
+                                "amazon.jobs", {"team": x.get("job_category")})
+        if len(jobs) < 100:
+            break
     return list(out.values())
 
 
@@ -255,8 +221,9 @@ def google(c, queries=QUERIES[:6], pages=2):
 def eightfold(c, queries=None, details=12):
     out = {}
     base, domain = c["base"], c["domain"]
-    for q in queries or run_queries():
-        d = cget(f"{base}/api/pcsx/search", params={"domain": domain, "query": q, "location": "India", "start": 0,
+    step = 10
+    for q, start in [("", n * step) for n in range(15)] + [(q, 0) for q in queries or ["intern", "graduate", "machine learning", "research"]]:
+        d = cget(f"{base}/api/pcsx/search", params={"domain": domain, "query": q, "location": "India", "start": start,
                                                    "sort_by": "timestamp"})
         jobs = (d.get("data") or {}).get("positions") or d.get("positions") or []
         for x in jobs:
@@ -285,22 +252,50 @@ def eightfold(c, queries=None, details=12):
 
 
 # ---------------------------------------------------------------- Workday
-def workday(c, queries=None, details=12):
+FACETS = {}          # {company: the site's own "India" filter}; saved between runs by careers.run
+
+
+def india_facet(facets, depth=0):
+    """The site's own location filter for India, e.g. {"locationCountry": ["…"]}, or None."""
+    for f in facets or []:
+        for v in f.get("values") or []:
+            if isinstance(v, dict) and str(v.get("descriptor", "")).strip().lower() == "india" and v.get("id") and f.get("facetParameter"):
+                return {f["facetParameter"]: [v["id"]]}
+        for v in f.get("values") or []:
+            if isinstance(v, dict) and v.get("values") and depth < 3:
+                r = india_facet([v], depth + 1)
+                if r:
+                    return r
+    return None
+
+
+def workday(c, queries=None, details=12, pages=3):
+    """The newest India jobs through the site's own India filter (Dec 31 2026: before, 3 guessed search words a run)."""
     tenant, wd, site = c["tenant"], c["wd"], c["site"]
     host = f"https://{tenant}.{wd}.myworkdayjobs.com"
     api = f"{host}/wday/cxs/{tenant}/{site}"
     out = {}
-    for q in queries or run_queries(n=1):          # Workday: 3 searches per run, fewest requests
-        for offset in (0, 20):
-            d = cpost(f"{api}/jobs", {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": f"{q} India"})
-            posts = d.get("jobPostings") or []
-            for x in posts:
-                if not in_reach(x.get("locationsText")) and "Locations" not in str(x.get("locationsText")):
-                    continue
-                path = x.get("externalPath") or ""
-                out[path] = {"path": path, "title": x.get("title"), "loc": x.get("locationsText") or ""}
-            if len(posts) < 20:
-                break
+    if c["name"] not in FACETS:
+        FACETS[c["name"]] = india_facet(cpost(f"{api}/jobs", {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": ""}).get("facets")) or {}
+    f = FACETS[c["name"]]
+    if f and not queries:
+        plan = [("", n * 20) for n in range(pages)] + [("intern", 0), ("graduate", 0)]
+    else:                                              # no India filter on this site: search words + "India"
+        plan = [(f"{q} India", o) for q in queries or run_queries(n=1) for o in (0, 20)]
+    done = set()
+    for q, offset in plan:
+        if (q, "end") in done:
+            continue
+        d = cpost(f"{api}/jobs", {"appliedFacets": f, "limit": 20, "offset": offset, "searchText": q})
+        posts = d.get("jobPostings") or []
+        for x in posts:
+            if not f and not in_reach(x.get("locationsText")) and "Locations" not in str(x.get("locationsText")):
+                continue
+            path = x.get("externalPath") or ""
+            loc = x.get("locationsText") or ""
+            out.setdefault(path, {"path": path, "title": x.get("title"), "loc": loc if not f or in_reach(loc) else f"{loc}; India".strip("; ")})
+        if len(posts) < 20:
+            done.add((q, "end"))
     jobs, fetched = [], 0
     # details (one request each) only for new jobs, ML / fresher-looking titles first, capped per run
     order = sorted(out.values(), key=lambda x: not re.search(r"intern|graduate|early|junior|associate|machine|\bml\b|"
@@ -417,10 +412,10 @@ def _apple_items(html_text):
 
 def apple(c, queries=None, pages=2):
     out = {}
-    for q in queries or run_queries():
-        for page in range(1, pages + 1):
-            items = _apple_items(cget("https://jobs.apple.com/en-in/search",
-                                      params={"location": "india-INDC", "search": q, "page": page}, as_json=False))
+    for q, n in [(None, 12)] + [(q, pages) for q in queries or ["intern", "machine learning"]]:     # everything, newest first; then by word
+        for page in range(1, n + 1):
+            items = _apple_items(cget("https://jobs.apple.com/en-in/search", params={
+                "location": "india-INDC", "page": page, "sort": "newest", **({"search": q} if q else {})}, as_json=False))
             for x in items:
                 team = str((x.get("team") or {}).get("teamName") or "")
                 if "retail" in team.lower():
@@ -443,9 +438,9 @@ def orc(c, queries=None, details=10):
     host, site = c["host"], c["site"]
     api = f"https://{host}/hcmRestApi/resources/latest"
     out, fetched = {}, 0
-    for q in queries or run_queries():
+    for q in queries or QUERIES:
         q = re.sub(r"[^\w ]", "", q)
-        for off in (0, 25):
+        for off in (0, 25, 50):
             d = cget(f"{api}/recruitingCEJobRequisitions", params={
                 "onlyData": "true", "expand": "requisitionList.secondaryLocations",
                 "finder": f'findReqs;siteNumber={site},limit=25,offset={off},keyword="{q}",sortBy=POSTING_DATES_DESC'})
@@ -475,7 +470,29 @@ def orc(c, queries=None, details=10):
     return list(out.values())
 
 
-CONNECTORS = {"amazon": amazon, "google": google, "eightfold": eightfold, "workday": workday,
+def workable(c):
+    """Small companies' job board (public widget data)."""
+    d = cget(f"https://apply.workable.com/api/v1/widget/accounts/{c['slug']}", params={"details": "true"})
+    out = []
+    for j in d.get("jobs") or []:
+        loc = ", ".join(filter(None, [j.get("city"), j.get("state"), j.get("country")]))
+        if j.get("telecommuting"):
+            loc = (loc + "; Remote").strip("; ")
+        if ok_loc(c, loc):
+            out.append(_job(c["name"], j.get("shortcode"), j.get("title"), j.get("url") or f"https://apply.workable.com/{c['slug']}/j/{j.get('shortcode')}/",
+                            loc, j.get("published_on") or j.get("created_at"), j.get("description") or "", j.get("employment_type") or "", "workable"))
+    return out
+
+
+def _blocked(kind):
+    def f(c):
+        from careers import blocked
+        return getattr(blocked, kind)(c)
+    return f
+
+
+CONNECTORS = {"workable": workable, "sitemap": _blocked("sitemap"), "websearch": _blocked("websearch"),
+              "amazon": amazon, "eightfold": eightfold, "workday": workday,
               "greenhouse": greenhouse, "lever": lever, "ashby": ashby, "smartrecruiters": smartrecruiters,
               "apple": apple, "orc": orc}
 
@@ -499,7 +516,8 @@ def collect(companies, health, now=None, budget_s=420, known=None):
             health[c["name"]] = {**health.get(c["name"], {}), "ok": False, "count": 0, "at": now,
                                  "error": f"resting after being told to slow down (until {time.strftime('%d %b %H:%M', time.gmtime(until))} UTC)"}
             continue
-        allowed, why = robots_allowed(api_url(c))
+        # web search reads nothing on the company's site; the sitemap reader checks robots.txt for every page it opens
+        allowed, why = (True, "") if c["ats"] in ("websearch", "sitemap") else robots_allowed(api_url(c))
         if not allowed:
             health[c["name"]] = {"ok": False, "count": 0, "at": now, "error": why, "robots": False}
             continue
@@ -527,12 +545,12 @@ def api_url(c):
     """The exact address each connector reads (used for the robots.txt check)."""
     a = c.get("ats")
     return {"amazon": "https://www.amazon.jobs/en/search.json",
-            "google": "https://www.google.com/about/careers/applications/jobs/results",
             "eightfold": f"{c.get('base')}/api/pcsx/search",
             "workday": f"https://{c.get('tenant')}.{c.get('wd')}.myworkdayjobs.com/wday/cxs/{c.get('tenant')}/{c.get('site')}/jobs",
             "greenhouse": f"https://boards-api.greenhouse.io/v1/boards/{c.get('slug')}/jobs",
             "lever": f"https://api.lever.co/v0/postings/{c.get('slug')}",
             "ashby": f"https://api.ashbyhq.com/posting-api/job-board/{c.get('slug')}",
             "smartrecruiters": f"https://api.smartrecruiters.com/v1/companies/{c.get('slug')}/postings",
+            "workable": f"https://apply.workable.com/api/v1/widget/accounts/{c.get('slug')}",
             "apple": "https://jobs.apple.com/en-in/search",
             "orc": f"https://{c.get('host')}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"}.get(a, "")

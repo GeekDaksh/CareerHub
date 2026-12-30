@@ -90,7 +90,7 @@ def fake_cget(url, params=None, as_json=True):
 
 
 S.cget, _old = fake_cget, S.cget
-out = S.amazon({"name": "Amazon"}, queries=[], pages=1)
+out = S.amazon({"name": "Amazon"}, pages=0)
 S.cget = _old
 chk(len(out) == 1 and "Ireland" in out[0]["location"] and BD.reach(out[0]["location"]) == "abroad",
     "Amazon new-grad roles abroad are read, with the country added to the location")

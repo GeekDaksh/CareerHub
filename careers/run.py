@@ -1,7 +1,7 @@
 """Collect vacancies from big companies' OWN careers sites, classify them, score how sure we are they're real,
 and save data/careers/official.json for the app.   python -m careers.run
 
-Each run has a time budget (CAREERS_BUDGET_SECONDS, default 540). Companies refreshed longest ago go first, so
+Each run has a time budget (CAREERS_BUDGET_SECONDS, default 1500). Companies refreshed longest ago go first, so
 over a day every company gets refreshed even though one run can't do them all.
 A job stays while it keeps being seen. Not seen for legit.CLOSED_AFTER_D days:
   • company re-read OK since, whole board read (Greenhouse/Lever/Ashby) → closed, dropped
@@ -17,14 +17,14 @@ import re
 import time
 
 import config as CFG
-from careers import boards as BD, classify as K, custom as CU, eligible as EL, legit, match as M, registry, sources as S
+from careers import blocked as BL, boards as BD, classify as K, custom as CU, eligible as EL, legit, match as M, registry, sources as S
 from careers import visa as VISA
 from common import settings as SETTINGS
 from common import gates
 
 DATA_DIR = os.environ.get("DATA_DIR", "data")
 DIR = os.path.join(DATA_DIR, "careers")
-BUDGET = float(os.environ.get("CAREERS_BUDGET_SECONDS", "840"))   # 14 min: requests are now paced (see sources.PACE)
+BUDGET = float(os.environ.get("CAREERS_BUDGET_SECONDS", "1500"))   # 25 min: full lists are read now (Dec 31)
 DESC_KEEP = 6000
 DESC_KEEP_NONTECH = 300
 
@@ -45,14 +45,14 @@ def save(path, obj):
     os.replace(tmp, path)
 
 
-WORKDAY_PER_RUN = int(os.environ.get("CAREERS_WORKDAY_PER_RUN", "12"))  # 6 → 12 on Dec 17 (more Workday sites)
+WORKDAY_PER_RUN = int(os.environ.get("CAREERS_WORKDAY_PER_RUN", "14"))  # 6 → 12 on Dec 17 (more Workday sites)
 
 
 def order(companies, health):
     """Automatic companies, longest-since-refresh first (never refreshed = first), then by tier. At most
     WORKDAY_PER_RUN Workday sites per run (Workday blocks bursts of requests)."""
     auto = [c for c in companies if c.get("ats") in S.CONNECTORS]
-    auto.sort(key=lambda c: ((health.get(c["name"]) or {}).get("ok_at", 0), registry.TIER_RANK.get(c["tier"], 9)))
+    auto.sort(key=lambda c: (not c.get("every_run"), (health.get(c["name"]) or {}).get("ok_at", 0), registry.TIER_RANK.get(c["tier"], 9)))
     out, wd = [], 0
     for c in auto:
         if c["ats"] == "workday":
@@ -78,7 +78,8 @@ def app_view(doc, now):
         t = j.get("posted") or j.get("first_seen")
         if not j.get("visible") or j.get("family") == "Non-technical" or (t and now - float(t) > cut):
             continue
-        jobs.append({**j, "desc": (j.get("desc") or "")[:APP_DESC]})
+        # senior posts are hidden by default: keep them small, so the app stays inside its 512 MB
+        jobs.append({**j, "desc": (j.get("desc") or "")[:300 if j.get("fresher_fit") == "too senior" else APP_DESC]})
     return {"updated": doc.get("updated"), "jobs": jobs, "health": doc.get("health", {}), "links": doc.get("links", []),
             "companies": doc.get("companies", []),
             "nontech_hidden": sum(1 for j in doc.get("jobs", []) if j.get("family") == "Non-technical")}
@@ -193,6 +194,8 @@ def keep(j, company, health, now):
         return age <= KEEP_UNCHECKED_D * 86400
     if company.get("ats") in FULL_BOARD:               # re-read the whole board and it wasn't there → closed
         return False
+    if company.get("ats") == "websearch":              # a search engine shows different pages each time: give it longer
+        return age <= 21 * 86400
     return age <= 7 * 86400                            # search-based sites: it may just not match this run's words
 
 
@@ -218,7 +221,17 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
         if len(j.get("desc") or "") > 200:
             known.setdefault(j["company"], set()).update({j["id"], j.get("src_key") or j["id"]})
     work = {n: dict(h) for n, h in health.items()}          # collect() reads rest periods / strikes from here
+    from common.search import Searcher
+    S.FACETS.update(load(os.path.join(DIR, "facets.json"), {}))
+    BL.SEEN.update({u: t for u, t in load(os.path.join(DIR, "pages_seen.json"), {}).items() if now - t < 45 * 86400})
+    BL.OLD.clear()
+    for j in jobs.values():
+        BL.OLD.setdefault(j["company"], {})[j["id"]] = j
+    BL.WEB_PER_RUN[0], BL.SEARCHER[0] = 0, Searcher(os.path.join(DIR, "web_search_cache.json"), max_age_days=1)
     got = collect(order(registry.CANDIDATES + mine, health) + to_read, work, now, budget, known)
+    BL.SEARCHER[0].save()
+    save(os.path.join(DIR, "facets.json"), {k: v for k, v in S.FACETS.items() if v})
+    save(os.path.join(DIR, "pages_seen.json"), BL.SEEN)
     run_health = {n: h for n, h in work.items() if h.get("at") == now}      # companies visited this run
     for c in to_read:                                                     # remember when each found board was read
         h = run_health.get(c["name"]) or {}
@@ -274,7 +287,7 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
     ok = gates.guard("careers", kept, prev_visible, health, now)
     links = [{"name": c["name"], "tier": c["tier"], "url": c["search_url"], "why": c.get("why", ""), "custom": c.get("custom", False),
               **({"owners": c["owners"]} if c.get("owners") else {})}
-             for c in companies_all if c.get("ats") == "link" and c.get("search_url")]
+             for c in companies_all if c.get("ats") in ("link", "websearch") and c.get("search_url")]
     roster = [{"name": c["name"], "tier": c["tier"], "auto": c.get("ats") != "link", "custom": c.get("custom", False),
                "why": c.get("why") or c.get("found", ""), "ats": c.get("ats"), **({"owners": c["owners"]} if c.get("owners") else {})}
               for c in companies_all]

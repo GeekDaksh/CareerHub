@@ -16,7 +16,7 @@ import threading
 import time
 import urllib.request
 
-STALE_HOURS = 7            # gigs/jobs normally refresh every 6 h
+STALE_HOURS = 4            # gigs/jobs normally refresh every 6 h
 COMPANY_STALE_DAYS = 5     # company finder normally runs Mon + Thu
 COOLDOWN_MIN = 30          # never start the same update twice within this time
 WORKFLOWS = {"radar": "gigs.yml", "companies": "jobs.yml"}

@@ -246,7 +246,7 @@ del S.CONNECTORS["_t"]
 from careers import registry as REG  # noqa: E402
 wd = [c for c in R.order(REG.CANDIDATES, {}) if c["ats"] == "workday"]
 chk(len(wd) <= R.WORKDAY_PER_RUN, f"at most {R.WORKDAY_PER_RUN} Workday sites per run ({len(wd)})")
-chk(any(c["name"] == "Google" and c["ats"] == "link" for c in REG.CANDIDATES), "Google search pages not read (robots.txt forbids them)")
+chk(any(c["name"] == "Google" and c["ats"] == "websearch" for c in REG.CANDIDATES) and "google" not in S.CONNECTORS, "Google search pages not read (robots.txt forbids them)")
 chk(any(c["name"] == "Microsoft" and c["ats"] == "eightfold" for c in REG.CANDIDATES), "Microsoft read (robots.txt allows /api/pcsx)")
 
 # custom companies: link parsing is strict (no arbitrary servers)

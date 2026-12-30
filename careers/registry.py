@@ -236,7 +236,7 @@ CANDIDATES = [
     {"name": "Delivery Hero (Berlin)", "tier": INTL, "ats": "link", "search_url": "https://careers.deliveryhero.com/"},
     {"name": "Bending Spoons (Milan)", "tier": INTL, "ats": "link", "search_url": "https://jobs.bendingspoons.com/"},
     {"name": "SAP (Germany)", "tier": INTL, "ats": "link", "search_url": "https://jobs.sap.com/en/"},
-    {"name": "Hugging Face", "tier": INTL, "ats": "link", "search_url": "https://apply.workable.com/huggingface/", "sector": "AI / ML"},
+    {"name": "Hugging Face", "tier": INTL, "ats": "workable", "slug": "huggingface", "sector": "AI / ML"},
     {"name": "Mistral AI (Paris)", "tier": INTL, "ats": "link", "search_url": "https://mistral.ai/careers/", "sector": "AI / ML"},
     {"name": "ASML (Eindhoven)", "tier": INTL, "ats": "link", "search_url": "https://www.asml.com/en/careers/find-your-job"},
     {"name": "TII (Abu Dhabi)", "tier": INTL, "ats": "link", "search_url": "https://careers.tii.ae/us/en", "sector": "AI / ML"},
@@ -245,6 +245,25 @@ CANDIDATES = [
 
 TIER_RANK = {FAANG: 1, BIG: 2, FIN: 3, INDIA: 4, ITS: 5, INTL: 6, STARTUP: 7}
 TIERS = [FAANG, BIG, FIN, INDIA, ITS, INTL, STARTUP]
+
+# Dec 31 2026: "link" used to mean "none of its jobs are ever shown" (67 companies). Now (careers/blocked.py):
+#   sitemap   = the site publishes a list of its job pages and robots.txt allows them (tested by careers/explore_sources.py)
+#   websearch = nothing on the site is read; a search engine is asked for its job pages (Google, Goldman Sachs, Flipkart …)
+#   Meta asks bots for written permission, so it is web search only.
+SITEMAPS = {"Netflix", "Walmart Global Tech", "ServiceNow", "Atlassian", "Wipro", "HCLTech", "Cognizant", "Zalando (Berlin)", "Canva (Sydney)",
+            "Grab (Singapore)", "Delivery Hero (Berlin)", "SAP (Germany)", "ASML (Eindhoven)", "TII (Abu Dhabi)"}
+WEB = {"Google": {"every_run": True, "q_site": "google.com/about/careers/applications/jobs/results", "url_rx": r"/jobs/results/\d+",
+                  "queries": ["site:google.com/about/careers/applications/jobs/results " + q for q in
+                              ("early career India", "intern India", "student researcher India", "machine learning Bengaluru", "software engineer Hyderabad India",
+                               "AI engineer India", "data scientist India", "university graduate India")]},
+       "Bosch": {"q_site": "jobs.smartrecruiters.com/BoschGroup", "domains": ["jobs.smartrecruiters.com"]},
+       "Visa": {"q_site": "jobs.smartrecruiters.com/Visa", "domains": ["jobs.smartrecruiters.com"]},
+       "Freshworks": {"q_site": "jobs.smartrecruiters.com/Freshworks", "domains": ["jobs.smartrecruiters.com"]},
+       "Meta": {"url_rx": r"/job_details/\d+|/jobs/\d+"}}
+for _c in CANDIDATES:
+    if _c["ats"] == "link":
+        _c["ats"] = "sitemap" if _c["name"] in SITEMAPS else "websearch"
+        _c.update(WEB.get(_c["name"], {}))
 
 for _i, _c in enumerate(CANDIDATES):       # rank = order above (FAANG+ first)
     _c.setdefault("rank", _i)

@@ -14,7 +14,7 @@ from common import trust
 
 ATS_HOSTS = {"amazon": ["amazon.jobs"], "google": ["google.com"], "eightfold": [],
              "greenhouse": ["greenhouse.io"], "lever": ["jobs.lever.co"], "ashby": ["jobs.ashbyhq.com"],
-             "smartrecruiters": ["jobs.smartrecruiters.com"], "apple": ["jobs.apple.com"], "orc": []}
+             "smartrecruiters": ["jobs.smartrecruiters.com"], "workable": ["apply.workable.com"], "apple": ["jobs.apple.com"], "orc": []}
 SEEN_FRESH_H = 48          # seen in the last collection runs → still open (sites are refreshed in rotation)
 CLOSED_AFTER_D = 4         # not seen for this long → probably closed (kept a few days, then dropped)
 
@@ -34,6 +34,9 @@ def official_hosts(c):
         hs.append(f"{c['tenant']}.{c['wd']}.myworkdayjobs.com")
     if c.get("ats") == "eightfold":
         hs.append(host(c["base"]))
+    if c.get("ats") in ("sitemap", "websearch"):
+        h = host(c.get("search_url"))
+        hs += [h, ".".join(h.split(".")[-2:])] if h.count(".") > 1 and not h.endswith((".co.in", ".com.sg")) else [h]
     if c.get("ats") == "orc":
         hs.append(c["host"])
     hs += c.get("domains", [])
@@ -53,7 +56,12 @@ def official(job, company, last_seen=None, now=None):
     """Score a job collected from a company's own careers system."""
     now = now or time.time()
     checks, p = [], 70
-    checks.append({"ok": True, "label": "From the company's own careers system",
+    if (job.get("ats") or company.get("ats")) == "websearch":
+        p -= 8
+        checks.append({"ok": True, "label": "Found by web search on the company's own site",
+                       "detail": f"{company['name']} doesn't let programs read its job list, so open the page to check it's still there"})
+    else:
+        checks.append({"ok": True, "label": "From the company's own careers system",
                    "detail": f"returned by {company['name']}'s {job.get('ats') or company.get('ats')} job list, not a job board or repost"})
     if company.get("guessed"):
         p -= 15
