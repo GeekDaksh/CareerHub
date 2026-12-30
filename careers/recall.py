@@ -83,7 +83,7 @@ def main():
         except Exception as e:
             print(f"RECALL|{name}|FAILED {type(e).__name__} {str(e)[:90]}")
     t0 = time.time()
-    for c in registry.CANDIDATES:
+    for c in registry.CANDIDATES if os.environ.get("CAREERS_WORKDAY_PER_RUN") != "0" else []:
         if c.get("ats") == "workday" and time.time() - t0 < float(os.environ.get("RECALL_SECONDS", "420")):
             try:
                 got, total = workday_all(c, 3)

@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: diagnose or recall (how many jobs we miss)
+        description: diagnose, recall (how many jobs we miss) or trial (run the collectors, save nothing)
         default: diagnose
 permissions:
   contents: read
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       DATA_DIR: data
@@ -24,3 +24,19 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m common.hfstore pull
       - run: python -m careers.${{ inputs.mode == 'recall' && 'recall' || 'diagnose' }}
+        if: inputs.mode != 'trial'
+      - name: Trial (nothing is saved, no email is sent, Workday sites are left alone)
+        if: inputs.mode == 'trial'
+        env:
+          CAREERS_ALERTS: "0"
+          CAREERS_AI_LEVELS: "0"
+          CAREERS_WORKDAY_PER_RUN: "0"
+          PYTHONUNBUFFERED: "1"
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: |
+          python -m careers.startups find
+          python -m careers.run
+          python -m careers.startups rank
+          python -m careers.recall
+          python -m careers.diagnose

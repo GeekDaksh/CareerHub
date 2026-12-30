@@ -276,5 +276,13 @@ Daksh doesn't want website work, so the local-business part of 9j (`gigs/clients
 - `gigs/issues.py`: a paid issue needs a project with 100+ stars, 180+ days old, worked on in the last 45 days, a named amount (issue title, label or the bounty bot, never a commenter) and no linked pull request. Unpaid issues need 500+ stars.
 - Why so strict: a search for open issues labelled 'bounty' mostly returned throwaway repos.
 
+## 9l. Missed jobs and a rebuilt Startups section (2026-12-31)
+**Reported by Daksh:** Google's own alerts showed him 2-3 good roles Career Hub never had.
+- Cause 1: Google and 66 other companies were "link only" (their job search forbids bots), so none of their jobs showed.
+- Cause 2: the others were searched with a few fixed words, first page or two. Measured with `careers/recall.py`: of Amazon's 400 newest India jobs we had 163 (41%); of 85 early-career titles, 25 (29%).
+- Fix: whole newest-first lists (Amazon, Workday through each site's India filter, Apple, Microsoft); 14 sites through the job list they publish for bots; 52 through a web search that never opens their site; Google / Amazon alert emails; a run about every 3 hours.
+- Startups: names from Y Combinator's public list, researched Indian lists and the job finder; a board counts only if its posts name the company; score = role 35, field 20, team size 15, place 15, contact 15. The weights are a judgement, not learned from results.
+- Still blind: a company that forbids bots, publishes no list and isn't in web search results.
+
 ## 10. AI tool use
 Claude drafted all code, tests and documents. Every number in this report comes from a script in `eval/` and was re-run before writing. The bugs found by gates, the loop and the red team were fixed in separate commits, each with its reason.

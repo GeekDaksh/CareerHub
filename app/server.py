@@ -616,6 +616,7 @@ def build():
                     "experience": C.EXPERIENCE},
         "goal": list(C.MONTHLY_GOAL_INR), "hours": C.HOURS_PER_WEEK,
         "issues": jread("gigs/issues.json", {}).get("issues", []),
+        "startups": jread("careers/startups.json", {}).get("startups", []), "startups_updated": jread("careers/startups.json", {}).get("updated"),
         "gigs": gigs, "gigs_updated": jread("gigs/gigs.json", {}).get("updated"),
         "roles": [r for r in roles_doc.get("roles", []) if recent(r)], "roles_updated": roles_doc.get("updated"),
         "max_age_days": C.MAX_JOB_AGE_DAYS,
@@ -687,7 +688,7 @@ def data(request: Request, fresh: int = 0):
 ALLOWED = {"role": {"queued", "saved", "applied", "interview", "offer", "rejected", "hidden", ""},
            "gig": {"saved", "bid", "contacted", "followed", "talking", "won", "done", "paid", "lost", "hidden", ""},
            "issue": {"saved", "working", "sent", "merged", "paid", "lost", "hidden", ""},
-           "company": {"to contact", "contacted", "replied", "interview", "no reply", ""},
+           "company": {"to contact", "contacted", "replied", "interview", "no reply", "", "hidden", ""},
            "platform": {"not applied", "applied", "onboarding", "active", "rejected", ""}}
 
 

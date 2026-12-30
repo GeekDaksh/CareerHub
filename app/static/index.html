@@ -223,7 +223,7 @@ dialog.sheet{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:
   .wrap{padding:0 14px calc(92px + env(safe-area-inset-bottom))}
   .top{padding:12px 0 4px}.brand{margin-right:auto}
   .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;margin:0;gap:0;background:var(--s1);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-  .nav button{flex:1;padding:8px 4px;font-size:14px;min-height:48px}
+  .nav button{flex:1 1 auto;padding:8px 2px;font-size:13px;min-height:48px}
   .bar{margin:4px 0 10px;gap:8px}.bar h1{font-size:24px;width:100%}
   .bar .find{flex:1 1 100%;margin:0}
   .panes{grid-template-columns:minmax(0,1fr)}.panes>.detail{display:none}
@@ -253,19 +253,20 @@ dialog.sheet{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:
 "use strict";
 let D = null;
 const S = {ws: "jobs", tab: "foryou", f: {}, sel: {}, sent: {}, draft: {}};
-const NAV = {jobs: "Jobs", apps: "Applications", freelance: "Freelance", me: "Me"};
+const NAV = {jobs: "Jobs", startups: "Startups", apps: "Applications", freelance: "Freelance", me: "Me"};
 const TABS = {
   jobs: [["foryou", "For you"], ["new", "New"], ["all", "All"], ["boards", "Job boards"], ["saved", "Saved"]],
+  startups: [["hiring", "Hiring now"], ["write", "Write to them"], ["roles", "All startup roles"], ["touch", "In touch"]],
   apps: [["applied", "Applied"], ["ready", "To apply"]],
   freelance: [["posts", "Projects"], ["issues", "GitHub issues"], ["progress", "In progress"], ["money", "Money"]],
   me: [["resumes", "Resumes"], ["answers", "My answers"], ["startups", "Startup contacts"], ["companies", "Companies"],
        ["sites", "Job sites"], ["settings", "Settings"], ["safety", "Safety"], ["status", "Status"]],
 };
-const OWNER_ONLY = {freelance: 1, "me/startups": 1};
+const OWNER_ONLY = {freelance: 1, startups: 1, "me/startups": 1};
 const isOwner = () => !D || !D.user || D.user.owner;
 const tabsOf = (ws) => TABS[ws].filter(([k]) => isOwner() || !(OWNER_ONLY[ws] || OWNER_ONLY[ws + "/" + k]));
 const OLD = {"career/today": "jobs/foryou", "career/big": "jobs/foryou", "career/jobs": "jobs/boards", "career/resumes": "me/resumes", "career/apps": "apps/applied", "apps/apps": "apps/applied",
-  "career/companies": "me/startups", "career/sites": "me/sites", "freelance/today": "freelance/posts", "freelance/contact": "freelance/posts", "freelance/gigs": "freelance/posts",
+  "career/companies": "startups/hiring", "career/sites": "me/sites", "freelance/today": "freelance/posts", "freelance/contact": "freelance/posts", "freelance/gigs": "freelance/posts",
   "freelance/pipe": "freelance/progress", "freelance/earn": "freelance/money", settings: "me/settings", safety: "me/safety", status: "me/status"};
 const wide = () => matchMedia("(min-width:960px)").matches;
 
@@ -347,13 +348,15 @@ function bar(title, find) {
 const findBox = (hint, filters) => `<div class="find"><input class="search" id="q" type="search" aria-label="Search" placeholder="${esc(hint)}" value="${esc(S.f.q || "")}">${filters ? `<button class="ghost ${S.panel ? "on" : ""}" data-act="panel" aria-expanded="${!!S.panel}">Filters</button>` : ""}</div>`;
 function panes(rowsHtml, keys, empty) {
   S.keys = keys;
-  if (!keys.includes(S.sel[S.ws])) S.sel[S.ws] = wide() ? keys[0] : null;
+  const inside = S.ws === "startups" && /^(job|role):/.test(S.sel.startups || "") && keys.includes("startup:" + S.from);      // a role opened from a startup's page
+  if (!keys.includes(S.sel[S.ws]) && !inside) S.sel[S.ws] = wide() ? keys[0] : null;
   return keys.length ? `<div class="panes"><div class="list" id="list">${rowsHtml()}</div><section class="detail" id="detail" aria-label="Details"></section></div>` : `<div class="list"><p class="empty" style="padding:28px 18px">${empty}</p></div>`;
 }
 function closeSheet() { const d = $("#dlg"); if (d.open) d.close(); d.className = ""; }
 $("#dlg").addEventListener("close", () => { $("#dlg").className = ""; });
 function paint(html, key) {                           // fill the open item: beside the list, or as a full page on a phone
   if (key !== S.sel[S.ws]) return;
+  if (S.ws === "startups" && S.tab !== "roles" && /^(job|role):/.test(key) && byId(D.startups || [], S.from)) html = `<button class="mini" style="margin-bottom:12px" data-act="open" data-k="startup:${esc(S.from)}">Back to ${esc(byId(D.startups, S.from).name)}</button>` + html;
   if (wide()) { const el = $("#detail"); if (el) { const same = el.dataset.k === key; const y = el.scrollTop; el.innerHTML = html; el.dataset.k = key; el.scrollTop = same ? y : 0; } return; }
   const d = $("#dlg"); const y = d.open ? d.scrollTop : 0, same = d.dataset.k === key; d.className = "sheet"; d.dataset.k = key;
   d.innerHTML = `<button class="back" data-act="close">Back to the list</button>${html}`; if (!d.open) d.showModal(); d.scrollTop = same ? y : 0;
@@ -591,6 +594,7 @@ function detail() {
   const k = S.sel[S.ws]; if (!k) return;
   const i = k.indexOf(":"), kind = k.slice(0, i), id = k.slice(i + 1);
   if (kind === "job") jobDetail(id, k); else if (kind === "role") paint(roleDetail(byId(D.roles, id)), k);
+  else if (kind === "startup") { S.from = id; paint(startupDetail(byId(D.startups, id)), k); }
   else if (kind === "issue") paint(issueDetail(byId(D.issues, id)), k); else if (kind === "gig") paint(postDetail(byId(D.gigs, id)), k);
 }
 const asked = (key, meta, q, yes, s) => S.sent[key] ? `<div class="ask" role="status"><b>${q}</b><button class="primary" data-act="${yes}" data-key="${esc(key)}" data-s="${s}" data-meta='${esc(meta)}'>Yes, done</button><button class="ghost" data-act="notyet" data-key="${esc(key)}">Not yet</button></div>` : "";
@@ -701,6 +705,51 @@ function roleDetail(r) {
     ${r.keywords?.length ? `<h3>Words to use in your resume and answers</h3><div class="row">${r.keywords.map((k) => `<span class="tag who">${esc(k)}</span>`).join("")}</div>` : ""}
     ${ref ? `<h3>Ask ${esc(ref.name)} for a referral</h3><p class="dim">${esc(ref.role || "")} ${ref.linkedin ? `<a href="${safeUrl(ref.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>` : ""}</p><textarea class="msg" id="refnote" aria-label="Referral message">${esc(note)}</textarea><button class="mini" data-act="copy" data-from="refnote">Copy</button>` : ""}
     ${isOwner() ? `<h3>Something wrong?</h3><div class="row"><button class="mini warnbtn" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="scam">Report as a scam</button><button class="mini" data-act="fb" data-kind="role" data-id="${esc(r.id)}" data-v="senior">It's a senior job</button></div>` : ""}`;
+}
+
+/* ---------- STARTUPS: small companies where you have a real chance ---------- */
+const sk = (id) => "company:" + id;
+const startupOpen = (x) => ["", "to contact"].includes(st(sk(x.id)));
+const freshRoles = (x) => x.roles.filter((r) => { const i = r.k.indexOf(":"); return !isGone({id: r.k.slice(i + 1), company: x.name, title: r.title}); });
+const startupsIn = (g) => (D.startups || []).filter((x) => x.group === g && startupOpen(x) && (g === "write" || freshRoles(x).length));
+const inTouch = () => Object.entries(T()).filter(([k, v]) => k.startsWith("company:") && ["contacted", "replied", "interview"].includes(v.status));
+const startupRoles = () => bigRows().filter((j) => j.company_tier === "Startup" && ["fits", "check"].includes(j.fresher_fit) && (!j.elig || j.elig.ok) && (j.fit || 0) >= 40 && !isGone(j)).map((j) => ["job:" + j.id, j.fit, j])
+  .concat(openRoles().filter((r) => r.company_type !== "big" && r.company && r.location_ok !== false).map((r) => ["role:" + r.id, r.score - 10, r])).sort((a, b) => b[1] - a[1]);
+Object.assign(COUNT, {"startups/hiring": () => startupsIn("hiring").length, "startups/write": () => startupsIn("write").length, "startups/touch": () => inTouch().length});
+const sizeText = (n) => { n = Math.round(Number(n)); return n > 0 ? `${n} ${n === 1 ? "person" : "people"}` : ""; };
+function startupsView() {
+  const q = (S.f.q || "").toLowerCase().trim(), n = S.n || 40, tab = S.tab, more = (l) => l > n ? `<button class="more" data-act="morerows">Show more (${l - n} left)</button>` : "";
+  if (tab === "touch") return bar("Startups") + touchView();
+  if (tab === "roles") {
+    const rows = startupRoles().filter(([, , j]) => hit(q, j.title, j.company, j.location));
+    return bar("Startups", findBox("Title, company, city")) + `<p class="lead">Every fresher-friendly role at a small company, best fit first. From their own job boards, LinkedIn, Wellfound and other job sites.</p>` +
+      panes(() => rows.slice(0, n).map(([k, , j]) => k.startsWith("job:") ? jobItem(j) : roleItem(j)).join("") + more(rows.length), rows.slice(0, n).map((r) => r[0]), "Nothing matches. Clear the search.");
+  }
+  const rows = startupsIn(tab).filter((x) => (!S.f.sindia || x.where === "India") && hit(q, x.name, x.what, x.city, x.sector, ...x.roles.map((r) => r.title)));
+  return bar("Startups", findBox("Name, field, city", true)) + (S.panel ? `<div class="filters"><div class="frow"><span class="lab">Show</span>${tog("sindia", "Only India")}</div></div>` : "") +
+    `<p class="lead">${tab === "hiring" ? "Small companies with an open role that fits you now. The number shows how good a match it is for you: the role, your field, team size, place and who you can reach." : "Good matches with no fitting post right now. Small teams often hire someone who writes first, so each has a message ready."}</p>` +
+    panes(() => rows.slice(0, n).map((x) => item("startup:" + x.id, esc(x.name), `${esc((x.what || x.sector || "").slice(0, 90))}${x.what || x.sector ? " · " : ""}${esc([x.city || x.where, sizeText(x.size), tab === "hiring" ? plural(freshRoles(x).length, "role") : x.people ? plural(x.people, "person to write to", "people to write to") : ""].filter(Boolean).join(" · "))}`, x.score, numCls(x.score))).join("") + more(rows.length),
+      rows.slice(0, n).map((x) => "startup:" + x.id), q || S.f.sindia ? "Nothing matches. Clear the search or the filter." : "The list is being built. It fills with the next update.");
+}
+function startupDetail(x) {
+  if (!x) return "<p>This startup is no longer listed.</p>";
+  const c = D.companies.find((y) => y.key === x.key) || {}, ppl = c.contacts || [], p = x.parts, rs = freshRoles(x), key = sk(x.id), proj = D.profile.projects[0].short;
+  const meta = JSON.stringify({title: x.name, company: x.sector || "", url: x.site || x.yc || "", platform: "Startup", location: x.city || x.where}), who = ppl.find((y) => y.email && /^[AB]/.test(String(y.email_grade))) || ppl.find((y) => y.email), to = who?.email || c.careers_email || c.general_email || "";
+  const msg = c.email_draft || `Hello${who ? " " + String(who.name).split(" ")[0] : ""},\n\nI'm ${D.profile.first_name}, a final-year AI student graduating in 2027. I've been reading about ${x.name}${x.what ? ` (${x.what.replace(/\.$/, "")})` : ""} and would like to work on it.\n\nI've built ${proj}. ${rs[0] ? `I saw your ${rs[0].title} role. ` : ""}Do you take interns or freshers? I can start with a small task so you can judge my work.\n\nThank you,\n${D.profile.first_name}`;
+  return `<p class="dim">${esc([x.city || x.where, sizeText(x.size), x.batch ? "Y Combinator " + x.batch : "", x.stage].filter(Boolean).join(" · "))}</p><h2>${esc(x.name)}</h2><p>${esc(x.what || c.what || "")}</p>
+    <div class="acts">${x.site ? `<a class="ghost" href="${safeUrl(x.site)}" target="_blank" rel="noopener noreferrer">Website</a>` : ""}${x.yc ? `<a class="ghost" href="${safeUrl(x.yc)}" target="_blank" rel="noopener noreferrer">Y Combinator page</a>` : ""}<button class="ghost" data-act="sent" data-key="${esc(key)}" data-s="hidden" data-meta='${esc(meta)}'>Not for me</button></div>
+    ${rs.length ? `<h3>Open roles for you</h3><div class="list">${rs.map((r) => `<button class="item" data-act="open" data-k="${esc(r.k)}"><span class="t">${esc(r.title)}</span><span class="s">${esc(r.loc || "")}${r.at ? " · " + esc(ago(r.at)) : ""}${r.level === "check" ? ' · <span class="tC">level not stated</span>' : ""}</span><span class="n ${numCls(r.fit)}">${r.fit}</span></button>`).join("")}</div>` : ""}
+    <h3>Why it scores ${x.score}</h3><ul class="why"><li><span>Role</span><div>${rs.length ? "An open role fits you" : x.hiring ? "Hiring, but no fitting post found" : "No open post found"} <span>(${p.role} of 35)</span></div></li><li><span>Field</span><div>${esc(x.sector || "Not clear")} <span>(${p.field} of 20)</span></div></li>
+      <li><span>Team</span><div>${sizeText(x.size) || "Size not known"} <span>(${p.size} of 15)</span></div></li><li><span>Place</span><div>${esc(x.where || "See the role")} <span>(${p.place} of 15)</span></div></li><li><span>Contact</span><div>${ppl.length ? plural(ppl.length, "person", "people") + " found" : "Nobody found yet"} <span>(${p.reach} of 15)</span></div></li></ul>
+    ${ppl.length ? `<h3>People</h3>${ppl.slice(0, 5).map((y) => `<p>${esc(y.name)} <span class="dim">${esc(y.role || "")}${y.email ? " · " + esc(y.email) + " (sure: " + esc(String(y.email_grade || "?").split(" ")[0]) + ")" : ""}</span> ${y.linkedin ? `<a class="mini" href="${safeUrl(y.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>` : ""}</p>`).join("")}` : ""}
+    <h3>Your message</h3><p class="dim small">Read it and make it yours before you send. Career Hub never sends anything.</p>${sendBox(key, msg, c.email_subject || `AI student who'd like to work at ${x.name}`, {email: to})}
+    ${S.sent[key] ? asked(key, meta, "Did you send it?", "sent", "contacted") : `<div class="acts"><button class="ghost" data-act="sent" data-key="${esc(key)}" data-s="contacted" data-meta='${esc(meta)}'>I wrote to them</button></div>`}
+    <p class="small dim">Found in: ${esc(x.sources.join(", "))}</p>`;
+}
+function touchView() {
+  const rows = inTouch().sort((a, b) => String(a[1].updated).localeCompare(b[1].updated)), opts = [["contacted", "Wrote to them"], ["replied", "They replied"], ["interview", "Interview"], ["no reply", "No reply, close"]];
+  return rows.length ? `<div class="list">${rows.map(([k, v]) => { const x = byId(D.startups || [], k.slice(8)) || {}, c = D.companies.find((y) => y.key === k.slice(8)) || {}, nm = v.meta?.title || x.name || c.company || k.slice(8), late = v.status === "contacted" && daysSince(v.updated) >= 5;
+    return `<div class="line"><div><div class="t">${esc(nm)}</div><div class="s">${late ? '<span class="tC">time to follow up</span> · ' : ""}last step ${agoDays(v.updated)}</div></div><div class="row">${late ? `<button class="mini" data-act="copy" data-t="${esc(`Hello, ${D.profile.first_name} here. I wrote last week about working at ${nm}. I'd still love to help, even with a small task first. Is there someone I should speak to?`)}">Copy follow-up</button>` : ""}${mover(k, v.status, opts)}</div></div>`; }).join("")}</div>` : '<div class="list"><p class="empty" style="padding:28px 18px">Nobody yet. When you write to a startup, it moves here and you get a reminder after 5 days.</p></div>';
 }
 
 /* ---------- APPLICATIONS ---------- */
@@ -989,12 +1038,12 @@ function pageStatus() {
 
 
 /* ---------- render ---------- */
-const VIEWS = {jobs: jobsView, apps: appsView, freelance: freeView, me: meView};
+const VIEWS = {jobs: jobsView, startups: startupsView, apps: appsView, freelance: freeView, me: meView};
 function render() {
   if (!D) return;
   $("#nav").innerHTML = Object.entries(NAV).filter(([k]) => isOwner() || !OWNER_ONLY[k]).map(([k, l]) => `<button data-ws="${k}" ${k === S.ws ? 'aria-current="page"' : ""}>${l}</button>`).join("");
   $("#view").innerHTML = VIEWS[S.ws]();
-  if (["jobs", "freelance"].includes(S.ws) && wide()) detail();
+  if (["jobs", "startups", "freelance"].includes(S.ws) && wide() && S.tab !== "touch") detail();
 }
 async function load(fresh) {
   const r = await fetch("/api/data" + (fresh ? "?fresh=1" : ""));
