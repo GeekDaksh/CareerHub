@@ -1,26 +1,30 @@
-"""How many job posts does the web search find for each company that blocks bots? Company names and counts only.
-python -m common.search_check"""
-import os
-import time
+"""Why are Google's search results dropped? Counts only.   python -m common.search_check"""
+import re
+from collections import Counter
+from urllib.parse import unquote
 
 from careers import blocked as B
 from careers import registry
+from careers import sources as S
 from common.search import Searcher
 
-os.environ.setdefault("SEARCH_PAUSE", "1")
 s = Searcher("/tmp/search_check.json")
-t0, total, some, n = time.time(), 0, 0, 0
-for c in registry.CANDIDATES:
-    if c["ats"] != "websearch" or time.time() - t0 > 1500:
-        continue
-    raw = []
-    def ask(q):
-        r = s.search(q); raw.append(len(r)); return r
-    n += 1
-    try:
-        got = B.websearch(c, search=ask)
-    except Exception as e:
-        got, raw = [], raw + [str(e)[:40]]
-    total += len(got); some += bool(got)
-    print(f"SEARCH|{c['name']}|results {raw}|job posts kept {len(got)}", flush=True)
-print(f"SEARCH-TOTAL|{total} posts from {some} of {n} companies|{time.time() - t0:.0f}s")
+c = next(x for x in registry.CANDIDATES if x["name"] == "Google")
+why = Counter()
+for q in B.web_queries(c):
+    for r in s.search(q):
+        u, t = r["url"], r["title"]
+        if "google.com" not in u:
+            why["other site"] += 1
+        elif not re.search(r"/jobs/results/\d+", u):
+            why["google page, not a job"] += 1
+        elif B.SENIOR.search(t):
+            why["job: senior title"] += 1
+        elif not B.TECH.search(t):
+            why["job: title not technical"] += 1
+        elif not S.INDIA.search(f"{t} {r['snippet']} {unquote(u)}"):
+            why["job: India not mentioned in the result"] += 1
+        else:
+            why["job: passes"] += 1
+print("SEARCH|Google|", dict(why))
+print("SEARCH|kept by the real reader|", len(B.websearch(c, search=s.search)))
