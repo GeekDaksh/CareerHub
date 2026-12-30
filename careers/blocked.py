@@ -185,9 +185,9 @@ def websearch(c, search=None):
             snip = str(r.get("snippet") or "")
             m = [x.group(0) for x in S.INDIA.finditer(f"{r.get('title')} {snip} {unquote(u)}")]
             city = next((x.title() for x in m if x.lower() not in ("india", "ind")), None)
-            if len(title) < 5 or SENIOR.search(title) or not TECH.search(title) or not (m or c["tier"] in ("India major", "Indian IT services", "Startup")):
+            if len(title) < 5 or SENIOR.search(title) or not TECH.search(title) or not (m or c.get("every_run") or c["tier"] in ("India major", "Indian IT services", "Startup")):
                 continue
-            out[u] = S._job(c["name"], _jid(u), title, u, f"{city}, India" if city else "India", None, snip, "", "websearch")
+            out[u] = S._job(c["name"], _jid(u), title, u, f"{city}, India" if city else "India" if m or not c.get("every_run") else "Place not shown, check the post", None, snip, "", "websearch")
     if not answered:
         raise RuntimeError("the web search gave no answer")
     return list(out.values())
