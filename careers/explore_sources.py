@@ -93,7 +93,8 @@ def startups():
                 if k not in shown:
                     shown.add(k)
                     t = r.text
-                    print(f"PROBE|{k} first page|{len(t)} chars|json {t[:1] in '[{'}|api hints {sorted(set(re.findall(r'(?:/careers/api/[^\"\' ]{3,70}|embedjobs[^\"\' ]{0,60}|jobs *= *JSON.parse|id=\"jobs\"|JobPosting)', t)))[:6]}")
+                    hints = sorted(set(re.findall(r"/careers/api/[^\"' ]{3,70}|embedjobs[^\"' ]{0,60}|jobs *= *JSON.parse|id=.jobs.|JobPosting", t)))[:6]
+                    print(f"PROBE|{k} first page|{len(t)} chars|json {t[:1] in '[{'}|hints {hints}")
     print("PROBE|small-company systems|" + json.dumps(hit))
 
 
