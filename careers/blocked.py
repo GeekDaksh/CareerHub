@@ -154,8 +154,10 @@ def site_of(c):
 
 
 def web_queries(c):
-    s = site_of(c)
-    return c.get("queries") or [f"site:{s} intern OR graduate OR trainee OR fresher India job", f"site:{s} machine learning OR AI OR data scientist engineer India job"]
+    """Plain words, not "site:host/path": measured 31 Dec, the free search returned nothing for site: with a path but
+    found real job pages for plain wording. Results from any other site are dropped afterwards."""
+    s, n = site_of(c), re.sub(r"\s*\(.*?\)", "", c["name"])
+    return c.get("queries") or [f"{n} careers intern OR graduate engineer India job apply {s.split('/')[0]}", f"site:{s.split('/')[0]} {n} software OR machine learning engineer India job"]
 
 
 def websearch(c, search=None):

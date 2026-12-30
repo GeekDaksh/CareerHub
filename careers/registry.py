@@ -253,9 +253,11 @@ TIERS = [FAANG, BIG, FIN, INDIA, ITS, INTL, STARTUP]
 SITEMAPS = {"Netflix", "Walmart Global Tech", "ServiceNow", "Atlassian", "Wipro", "HCLTech", "Cognizant", "Zalando (Berlin)", "Canva (Sydney)",
             "Grab (Singapore)", "Delivery Hero (Berlin)", "SAP (Germany)", "ASML (Eindhoven)", "TII (Abu Dhabi)"}
 WEB = {"Google": {"every_run": True, "q_site": "google.com/about/careers/applications/jobs/results", "url_rx": r"/jobs/results/\d+",
-                  "queries": ["site:google.com/about/careers/applications/jobs/results " + q for q in
-                              ("early career India", "intern India", "student researcher India", "machine learning Bengaluru", "software engineer Hyderabad India",
-                               "AI engineer India", "data scientist India", "university graduate India")]},
+                  "queries": ['site:google.com "Early Career" Bengaluru careers job', 'site:google.com "Early Career" Hyderabad careers job',
+                              "Google careers jobs/results software engineer early career Bengaluru", "Google careers jobs/results intern India 2027",
+                              "Google student researcher intern India google careers job", "Google careers jobs/results machine learning early career India",
+                              "Google careers jobs/results data scientist India", "Google careers jobs/results university graduate India 2027",
+                              "Google careers jobs/results AI engineer Bengaluru", "Google careers jobs/results software engineering intern India"]},
        "Bosch": {"q_site": "jobs.smartrecruiters.com/BoschGroup", "domains": ["jobs.smartrecruiters.com"]},
        "Visa": {"q_site": "jobs.smartrecruiters.com/Visa", "domains": ["jobs.smartrecruiters.com"]},
        "Freshworks": {"q_site": "jobs.smartrecruiters.com/Freshworks", "domains": ["jobs.smartrecruiters.com"]},

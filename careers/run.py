@@ -227,7 +227,7 @@ def run(now=None, budget=BUDGET, collect=S.collect, board_search_fn=None):
     BL.OLD.clear()
     for j in jobs.values():
         BL.OLD.setdefault(j["company"], {})[j["id"]] = j
-    BL.WEB_PER_RUN[0], BL.SEARCHER[0] = 0, Searcher(os.path.join(DIR, "web_search_cache.json"), max_age_days=1)
+    BL.WEB_PER_RUN[0], BL.SEARCHER[0] = 0, Searcher(os.path.join(DIR, "web_search_cache.json"), max_age_days=0.5)
     got = collect(order(registry.CANDIDATES + mine, health) + to_read, work, now, budget, known)
     BL.SEARCHER[0].save()
     save(os.path.join(DIR, "facets.json"), {k: v for k, v in S.FACETS.items() if v})
